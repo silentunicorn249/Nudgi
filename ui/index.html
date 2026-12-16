@@ -23,50 +23,113 @@
         <section class="timer" aria-labelledby="timer-label">
           <div class="timer-dial" id="timer-dial">
             <div class="timer-face">
-              <p class="timer-label" id="timer-label">Next break reminder in</p>
-              <p class="countdown" id="countdown" role="timer" aria-live="off">—:—</p>
+              <p class="timer-label" id="timer-label">Work time left</p>
+              <div id="timer-value" role="timer" aria-live="off">
+                <button class="countdown" id="countdown" type="button" title="Edit time remaining" disabled>—:—</button>
+              </div>
+              <form id="timer-edit" hidden>
+                <input class="countdown countdown-input" id="remaining-input" type="text" aria-label="Time remaining" aria-describedby="timer-hint timer-error" autocomplete="off" spellcheck="false" maxlength="10">
+              </form>
             </div>
           </div>
-          <div class="timer-tools">
-            <p class="activity" id="activity">
-              <span class="activity-dot" aria-hidden="true"></span>
-              <span id="activity-text">Connecting to timer</span>
-            </p>
+          <p class="timer-hint" id="timer-hint" hidden>Minutes or m:ss · Enter to save · Esc to cancel</p>
+          <div class="timer-actions" id="timer-actions" role="group" aria-label="Timer controls" hidden>
+            <button class="button button-timer button-timer-primary" id="resume-work" type="button" hidden>Resume work</button>
+            <button class="button button-timer button-timer-primary" id="pause-resume" type="button">Pause</button>
+            <button class="button button-timer" id="reset" type="button">Reset</button>
+            <button class="button button-timer" id="skip" type="button">Skip work</button>
           </div>
+          <p class="message error" id="timer-error" role="alert" hidden></p>
+          <p class="activity" id="activity">
+            <span class="activity-dot" aria-hidden="true"></span>
+            <span id="activity-text">Connecting to timer</span>
+          </p>
         </section>
         <div id="main-reminder"></div>
         <p class="message error" id="activity-error" role="alert" hidden></p>
 
-        <form class="settings" id="settings" aria-labelledby="settings-title">
-          <div class="settings-header">
+        <details class="settings">
+          <summary class="settings-header">
             <h2 id="settings-title">Settings</h2>
-            <button class="button button-save" id="save" type="submit" disabled>Save changes</button>
-          </div>
-          <fieldset id="settings-fields" disabled>
-            <div class="duration-fields">
-              <label class="field">
-                <span>Work interval</span>
-                <span class="duration-input">
-                  <input id="work-minutes" type="number" min="1" max="240" step="1" required aria-describedby="work-unit">
-                  <span class="unit" id="work-unit">min</span>
-                </span>
+          </summary>
+          <form id="settings" class="settings-form" aria-labelledby="settings-title">
+            <fieldset id="settings-fields" disabled>
+              <fieldset class="settings-group">
+                <legend>Session durations</legend>
+                <div class="duration-fields">
+                  <label class="field">
+                    <span>Work</span>
+                    <span class="duration-input">
+                      <input id="work-minutes" type="number" min="1" max="240" required aria-describedby="work-unit">
+                      <span class="unit" id="work-unit">min</span>
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>Break</span>
+                    <span class="duration-input">
+                      <input id="break-minutes" type="number" min="1" max="120" required aria-describedby="break-unit">
+                      <span class="unit" id="break-unit">min</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset class="settings-group">
+                <legend>Work extensions</legend>
+                <div class="duration-fields">
+                  <label class="field">
+                    <span>Before a break</span>
+                    <span class="duration-input">
+                      <input id="before-break-extension-minutes" type="number" min="1" max="240" required aria-describedby="before-break-unit">
+                      <span class="unit" id="before-break-unit">min</span>
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>During a break</span>
+                    <span class="duration-input">
+                      <input id="during-break-extension-minutes" type="number" min="1" max="240" required aria-describedby="during-break-unit">
+                      <span class="unit" id="during-break-unit">min</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset class="settings-group">
+                <legend>Activity detection</legend>
+                <div class="duration-fields">
+                  <label class="field">
+                    <span>Inactivity during work</span>
+                    <span class="duration-input">
+                      <input id="work-inactivity-minutes" type="number" min="1" max="240" required aria-describedby="inactivity-unit">
+                      <span class="unit" id="inactivity-unit">min</span>
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>Continuous activity</span>
+                    <span class="duration-input">
+                      <input id="continuous-activity-seconds" type="number" min="1" max="3600" required aria-describedby="continuous-unit">
+                      <span class="unit" id="continuous-unit">sec</span>
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>Allowed gap in activity</span>
+                    <span class="duration-input">
+                      <input id="activity-pause-seconds" type="number" min="0" max="3600" required aria-describedby="gap-unit">
+                      <span class="unit" id="gap-unit">sec</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+              <label class="startup">
+                <span>Start at sign-in</span>
+                <input class="switch" id="autostart" type="checkbox" role="switch" aria-describedby="startup-issue">
               </label>
-              <label class="field">
-                <span>Scheduled break</span>
-                <span class="duration-input">
-                  <input id="break-minutes" type="number" min="1" max="120" step="1" required aria-describedby="break-unit">
-                  <span class="unit" id="break-unit">min</span>
-                </span>
-              </label>
+              <p class="message warning" id="startup-issue" role="status" hidden></p>
+            </fieldset>
+            <div class="settings-actions">
+              <p class="message" id="save-message" role="status" hidden></p>
+              <button class="button button-save" id="save" type="submit" disabled>Save changes</button>
             </div>
-            <label class="startup">
-              <span>Start at sign-in</span>
-              <input class="switch" id="autostart" type="checkbox" role="switch" aria-describedby="startup-issue">
-            </label>
-            <p class="message warning" id="startup-issue" role="status" hidden></p>
-          </fieldset>
-          <p class="message" id="save-message" role="status" hidden></p>
-        </form>
+          </form>
+        </details>
       </main>
 
       <footer class="app-footer">Closing this window keeps your reminders running.</footer>
@@ -84,10 +147,7 @@
       <section class="prompt-card" hidden>
         <h2 class="prompt-title"></h2>
         <p class="prompt-body"></p>
-        <div class="prompt-actions">
-          <button class="button button-secondary prompt-secondary" type="button"></button>
-          <button class="button button-primary prompt-primary" type="button"></button>
-        </div>
+        <div class="prompt-actions"></div>
         <p class="message error prompt-error" role="alert" hidden></p>
       </section>
     </template>

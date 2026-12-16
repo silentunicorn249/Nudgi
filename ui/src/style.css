@@ -3,8 +3,9 @@
   font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 14px;
   color: #192920;
-  background: #f4f6f1;
+  background: var(--app-background);
   font-synthesis: none;
+  --app-background: #f4f6f1;
   --text-muted: #506257;
   --outline: #d8e0d7;
   --accent: #145c3f;
@@ -59,6 +60,14 @@ button, input[type="checkbox"] {
   gap: 12px;
   margin-bottom: 8px;
   border-bottom: 1px solid #e4eae1;
+}
+
+.app > .window-header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--app-background);
+  box-shadow: 0 6px var(--app-background);
 }
 
 .window-heading {
@@ -159,24 +168,45 @@ button, input[type="checkbox"] {
 .timer {
   display: grid;
   justify-items: center;
-  gap: 14px;
-  padding: 18px 16px 14px;
+  gap: 16px;
+  padding: 24px 16px 16px;
   border: 1px solid #385449;
   border-radius: 18px;
   color: #f4fff8;
-  background: radial-gradient(ellipse at 50% -40%, #375e4f, #1e352c 72%);
+  background: radial-gradient(ellipse at 50% -35%, #3c6251, #1e352c 76%);
 }
 
 .timer-dial {
   --dial-accent: #94dfaa;
   --remaining: 360deg;
+  position: relative;
   display: grid;
   place-items: center;
-  width: min(181px, 100%);
+  width: min(206px, 100%);
   aspect-ratio: 1;
-  padding: 4px;
+  padding: 7px;
   border-radius: 50%;
-  background: conic-gradient(var(--dial-accent) var(--remaining), #426052 var(--remaining));
+  background: conic-gradient(var(--dial-accent) var(--remaining), #567163 var(--remaining));
+  touch-action: none;
+}
+
+.timer-dial[data-editable]::after {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 6.5px, var(--dial-accent) 5.5px, transparent 6px);
+  transform: rotate(var(--remaining));
+  pointer-events: none;
+  content: "";
+}
+
+.timer-dial[data-editable][data-hover-ring] {
+  cursor: grab;
+}
+
+.timer-dial[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
 }
 
 .timer-dial[data-phase="break"] {
@@ -191,10 +221,11 @@ button, input[type="checkbox"] {
   display: grid;
   align-content: center;
   justify-items: center;
+  gap: 3px;
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: #203b31;
+  background: linear-gradient(160deg, #28463a, #1e352c);
 }
 
 .timer-label {
@@ -204,20 +235,70 @@ button, input[type="checkbox"] {
 }
 
 .countdown {
-  font-size: 37px;
+  display: block;
+  min-height: 57px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  font-size: 44px;
   line-height: 1.2;
-  font-weight: 650;
+  font-weight: 630;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.055em;
 }
 
-.timer-tools {
+.countdown[data-hours],
+.countdown-input {
+  font-size: 36px;
+}
+
+.countdown:hover:not(:disabled, [aria-disabled="true"]),
+.countdown-input {
+  border-color: #6c897a;
+  background: #192f27;
+}
+
+.countdown:disabled {
+  cursor: inherit;
+}
+
+.countdown-input {
+  width: 100%;
+  text-align: center;
+}
+
+#timer-edit {
+  width: min(162px, 90%);
+}
+
+.countdown-input[aria-invalid="true"] {
+  border-color: #f2ad9e;
+}
+
+.timer :focus-visible {
+  outline-color: #afebbf;
+}
+
+.timer-hint {
+  margin-block: -4px;
+  color: #d8ece0;
+  font-size: 12px;
+  text-align: center;
+}
+
+.timer-actions {
   display: flex;
   justify-content: center;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 10px 14px;
-  min-height: 38px;
+  gap: 7px;
+}
+
+.timer .message.error {
+  margin-top: -4px;
+  color: #ffc7bc;
+  text-align: center;
 }
 
 .activity {
@@ -256,17 +337,43 @@ button, input[type="checkbox"] {
   cursor: default;
 }
 
+.button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.65;
+}
+
 .button-primary {
   color: white;
   background: var(--accent);
 }
 
-.button-primary:hover:not(:disabled) {
+.button-primary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--accent-hover);
 }
 
 .button-primary:disabled {
   opacity: 0.67;
+}
+
+.button-timer {
+  color: #e8f5ed;
+  background: #314b3f;
+  border-color: #567163;
+}
+
+.button-timer:hover:not([aria-disabled="true"]) {
+  background: #416154;
+}
+
+.button-timer-primary {
+  min-width: 80px;
+  color: #17372a;
+  background: #cae9d4;
+  border-color: #cae9d4;
+}
+
+.button-timer-primary:hover:not([aria-disabled="true"]) {
+  background: #def4e5;
 }
 
 .settings,
@@ -278,12 +385,42 @@ button, input[type="checkbox"] {
   box-shadow: 0 2px 6px #263e2a08;
 }
 
+.settings {
+  padding: 0;
+}
+
 .settings-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+
+.settings-header::-webkit-details-marker {
+  display: none;
+}
+
+.settings-header::after {
+  width: 7px;
+  height: 7px;
+  margin: -3px 3px 0 0;
+  border: solid var(--accent);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.settings[open] > .settings-header::after {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+
+.settings-form {
+  padding: 0 16px 14px;
 }
 
 .settings h2 {
@@ -300,7 +437,7 @@ button, input[type="checkbox"] {
 }
 
 .button-save:hover:not(:disabled),
-.button-secondary:hover:not(:disabled) {
+.button-secondary:hover:not([aria-disabled="true"]) {
   background: #e8f1e9;
 }
 
@@ -321,6 +458,18 @@ fieldset {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.settings-group {
+  margin-top: 14px;
+}
+
+.settings-group legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 650;
 }
 
 .duration-fields {
@@ -377,10 +526,26 @@ fieldset {
   justify-content: space-between;
   min-height: 39px;
   gap: 12px;
-  margin-top: 10px;
+  margin-top: 14px;
   padding-top: 7px;
   border-top: 1px solid #ebefea;
   font-weight: 600;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.settings-actions .message {
+  margin: 0 auto 0 0;
+}
+
+.settings-actions .button {
+  flex: none;
 }
 
 .switch {
@@ -441,6 +606,7 @@ fieldset {
 
 .prompt-title {
   font-size: 23px;
+  line-height: 1.18;
   font-weight: 660;
   letter-spacing: -0.03em;
 }
@@ -454,19 +620,39 @@ fieldset {
 
 .prompt-actions {
   display: flex;
-  justify-content: end;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 16px;
 }
 
+.prompt-actions[data-choices="3"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.prompt-actions[data-choices="3"] > :last-child {
+  grid-column: 1 / -1;
+}
+
 .reminder-window {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   padding: 0 12px 12px;
 }
 
+#reminder-content {
+  flex: 1;
+  display: grid;
+  align-content: center;
+}
+
 .reminder-window .prompt-card {
-  padding: 15px;
+  padding: 14px;
+}
+
+.reminder-window .prompt-actions {
+  margin-top: 12px;
 }
 
 #main-reminder .prompt-title {

@@ -13,7 +13,23 @@ The [approved requirements](REQUIREMENTS.md) define the user experience. Keep th
 
 Keep tightly coupled changes together when splitting them would break the build. Verify each group against the approved behavior before removing its TBD entry.
 
-## Integration checks
+## Verification record
+
+On 16 December 2026, the two engine steps above landed together because work, breaks and extensions share a clock and activity state. A separate correction covered an input just before the unlock notification.
+
+| Check | Result |
+| --- | --- |
+| Windows GNU Rust workspace | 47 tests passed, including 35 engine, 10 runtime and 2 platform tests |
+| Frontend | Four tests passed and the TypeScript and Vite production build completed |
+| Windows desktop | Verified a running WebView2 app with isolated settings, both skip directions, pause and reset, typed and dragged edits, settings changes, a new reminder after an extension, background break completion and manual return |
+| Window behavior | Verified minimize, hide, topmost reminder and foreground focus preservation on Windows. Browser checks covered control placement and the compact three-button layout |
+| Apple Silicon | Checked the three Rust backend crates for the macOS target. Native app execution requires a Mac |
+
+The Windows development build embeds the frontend with the Tauri custom protocol. It leaves startup registration alone. This machine required the Rust GNU toolchain's bundled linker and a local MinGW helper directory for the resource compiler. The build used process-specific environment variables.
+
+Real keyboard and mouse return signals, audible playback, sign-in registration, sleep and managed-device policies still need device checks. Automated tests exercise the timing and chime decisions using controlled observations.
+
+## Repeatable integration checks
 
 - Run the Rust workspace tests and the TypeScript production build. Check the Rust backend independently for Apple Silicon. Use the native app on each supported OS for window behavior and sound.
 - Use isolated settings for a short work → extension → break → early activity → return cycle. Confirm that only an explicit response restarts work after a scheduled break.

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "test": "node --test ui/test/timer.test.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
