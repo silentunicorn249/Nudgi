@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use pomodoro_core::{Action, Engine, Prompt, Settings, Snapshot};
+use pomodoro_core::{Action, Control, Engine, Prompt, Settings, Snapshot};
 use pomodoro_platform::Event;
 use serde::{Deserialize, Serialize};
 
@@ -30,6 +30,11 @@ pub struct Status {
 pub struct SettingsPatch {
     work_minutes: Option<u16>,
     break_minutes: Option<u16>,
+    work_inactivity_minutes: Option<u16>,
+    continuous_activity_seconds: Option<u16>,
+    activity_pause_seconds: Option<u16>,
+    before_break_extension_minutes: Option<u16>,
+    during_break_extension_minutes: Option<u16>,
     autostart: Option<bool>,
 }
 
@@ -48,7 +53,6 @@ pub struct DesktopState {
     locked: bool,
     suspended: bool,
     status: Status,
-    pending_prompt: Option<Prompt>,
     last_painted_revision: Option<u64>,
     last_chime_id: Option<u64>,
     startup_issue: Option<String>,
@@ -79,14 +83,13 @@ impl DesktopState {
             clock_started_at: pomodoro_platform::elapsed_seconds(),
             locked: false,
             suspended: false,
-            pending_prompt: None,
             last_painted_revision: None,
             last_chime_id: None,
             startup_issue: None,
             startup_registration,
         };
         state.check_startup();
-        state.update_status();
+        state.update_status(state.now());
         Ok(state)
     }
 
@@ -124,26 +127,51 @@ impl DesktopState {
     }
 
     pub fn tick(&mut self) -> bool {
+        self.tick_at(self.now())
+    }
+
+    fn tick_at(&mut self, now: u64) -> bool {
         let idle = if self.locked || self.suspended {
             None
         } else {
             pomodoro_platform::idle_seconds()
         };
         self.engine
-            .observe(self.now(), idle, self.locked || self.suspended);
-        self.update_status()
+            .observe(now, idle, self.locked || self.suspended);
+        self.update_status(now)
     }
 
     pub fn act(&mut self, action: Action, prompt_id: u64) -> Result<Status, String> {
-        self.tick();
+        let now = self.now();
+        self.tick_at(now);
+        self.apply_action(action, prompt_id, now)
+    }
+
+    fn apply_action(&mut self, action: Action, prompt_id: u64, now: u64) -> Result<Status, String> {
         if self.status.timer.prompt.is_none() || self.status.prompt_id != prompt_id {
             return Err("This reminder has changed.".into());
         }
-        if !self.engine.act(action, self.now()) {
-            self.update_status();
+        if !self.engine.act(action, now) {
+            self.update_status(now);
             return Err("This action is unavailable right now.".into());
         }
-        self.update_status();
+        self.update_status(now);
+        Ok(self.status.clone())
+    }
+
+    pub fn control(
+        &mut self,
+        action: Control,
+        timer_id: u64,
+        seconds_remaining: Option<u64>,
+    ) -> Result<Status, String> {
+        let now = self.now();
+        self.tick_at(now);
+        if self.status.timer.timer_id != timer_id {
+            return Err("The timer has changed.".into());
+        }
+        self.engine.control(action, seconds_remaining, now)?;
+        self.update_status(now);
         Ok(self.status.clone())
     }
 
@@ -152,8 +180,22 @@ impl DesktopState {
         let settings = Settings {
             work_minutes: patch.work_minutes.unwrap_or(previous.work_minutes),
             break_minutes: patch.break_minutes.unwrap_or(previous.break_minutes),
+            work_inactivity_minutes: patch
+                .work_inactivity_minutes
+                .unwrap_or(previous.work_inactivity_minutes),
+            continuous_activity_seconds: patch
+                .continuous_activity_seconds
+                .unwrap_or(previous.continuous_activity_seconds),
+            activity_pause_seconds: patch
+                .activity_pause_seconds
+                .unwrap_or(previous.activity_pause_seconds),
+            before_break_extension_minutes: patch
+                .before_break_extension_minutes
+                .unwrap_or(previous.before_break_extension_minutes),
+            during_break_extension_minutes: patch
+                .during_break_extension_minutes
+                .unwrap_or(previous.during_break_extension_minutes),
             autostart: patch.autostart.unwrap_or(previous.autostart),
-            ..previous
         }
         .validate()?;
         if settings == previous {
@@ -165,11 +207,13 @@ impl DesktopState {
         next.startup_attempted |= update_startup;
         save(&self.path, &next).map_err(|error| format!("Could not save settings: {error}"))?;
         self.saved = next;
-        self.engine.update_settings(settings, self.now())?;
+        let now = self.now();
+        self.tick_at(now);
+        self.engine.update_settings(settings, now)?;
         if update_startup {
             self.startup_issue = set_startup(settings.autostart);
         }
-        self.update_status();
+        self.update_status(now);
         Ok(self.status.clone())
     }
 
@@ -192,21 +236,16 @@ impl DesktopState {
         })
     }
 
-    fn update_status(&mut self) -> bool {
-        let timer = self.engine.snapshot(self.now());
-        let pending_prompt = self.engine.pending_prompt();
-        let prompt_changed = pending_prompt != self.pending_prompt;
-        if !prompt_changed
+    fn update_status(&mut self, now: u64) -> bool {
+        let timer = self.engine.snapshot(now);
+        let prompt_id = self.engine.prompt_id();
+        if self.status.prompt_id == prompt_id
             && self.status.timer == timer
             && self.status.startup_issue == self.startup_issue
         {
             return false;
         }
-        // Hiding a prompt while locked preserves its identity and the one-chime guarantee.
-        if prompt_changed && pending_prompt.is_some() {
-            self.status.prompt_id += 1;
-        }
-        self.pending_prompt = pending_prompt;
+        self.status.prompt_id = prompt_id;
         self.status.timer = timer;
         self.status.startup_issue = self.startup_issue.clone();
         self.status.revision += 1;
@@ -268,8 +307,108 @@ mod tests {
         .unwrap();
         let mut state = DesktopState::load(directory.path().into(), false).unwrap();
         state.tick();
-        assert_eq!(state.status().timer.settings.work_minutes, 35);
+        let settings = state.status().timer.settings;
+        assert_eq!(
+            settings,
+            Settings {
+                work_minutes: 35,
+                ..Settings::default()
+            }
+        );
         assert_eq!(state.status().timer.prompt, None);
+    }
+
+    #[test]
+    fn valid_patches_persist_and_keep_other_settings() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        let patch = serde_json::from_str(
+            r#"{"workInactivityMinutes":7,"continuousActivitySeconds":20,"activityPauseSeconds":4,"beforeBreakExtensionMinutes":3,"duringBreakExtensionMinutes":2}"#,
+        )
+        .unwrap();
+        let committed = state.save_settings(patch).unwrap();
+        let wanted = Settings {
+            work_inactivity_minutes: 7,
+            continuous_activity_seconds: 20,
+            activity_pause_seconds: 4,
+            before_break_extension_minutes: 3,
+            during_break_extension_minutes: 2,
+            ..Settings::default()
+        };
+        assert_eq!(committed.timer.settings, wanted);
+        let loaded = DesktopState::load(directory.path().into(), false).unwrap();
+        assert_eq!(loaded.status().timer.settings, wanted);
+        let encoded = serde_json::to_value(committed).unwrap();
+        assert_eq!(encoded["settings"]["activityPauseSeconds"], 4);
+        assert_eq!(encoded["durationSeconds"], 1500);
+        assert_eq!(encoded["awaitingReturn"], false);
+        assert_eq!(encoded["paused"], false);
+        assert_eq!(encoded["timerId"], 0);
+    }
+
+    #[test]
+    fn failed_valid_or_invalid_writes_preserve_committed_settings() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        let valid = serde_json::from_str(r#"{"workMinutes":35}"#).unwrap();
+        let committed = state.save_settings(valid).unwrap();
+        let contents = fs::read(&state.path).unwrap();
+
+        let invalid = serde_json::from_str(r#"{"activityPauseSeconds":3601}"#).unwrap();
+        assert!(state.save_settings(invalid).is_err());
+        assert_eq!(fs::read(&state.path).unwrap(), contents);
+
+        let expected = state.path.clone();
+        state.path = directory.path().join("occupied");
+        fs::create_dir(&state.path).unwrap();
+        fs::write(state.path.join("content"), "existing").unwrap();
+        let valid = serde_json::from_str(r#"{"workMinutes":45}"#).unwrap();
+        assert!(state.save_settings(valid).is_err());
+        assert_eq!(fs::read(&expected).unwrap(), contents);
+        assert_eq!(state.saved.settings, committed.timer.settings);
+        assert_eq!(state.status().timer.settings, committed.timer.settings);
+    }
+
+    #[test]
+    fn timer_controls_reject_actions_using_a_previous_timer_identity() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        let working = state.status().timer.timer_id;
+        let started_break = state.control(Control::Skip, working, None).unwrap();
+        assert_eq!(started_break.timer.phase, pomodoro_core::Phase::Break);
+        assert!(state.control(Control::Skip, working, None).is_err());
+        assert!(state
+            .control(Control::EditRemaining, working, Some(60))
+            .is_err());
+        assert_eq!(state.status().timer.duration_seconds, 300);
+        let paused = state
+            .control(Control::Pause, started_break.timer.timer_id, None)
+            .unwrap();
+        assert!(paused.timer.paused);
+        assert!(state
+            .control(Control::Resume, started_break.timer.timer_id, None)
+            .is_err());
+    }
+
+    #[test]
+    fn stale_reminder_cannot_answer_a_replacement_from_another_window() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        state.engine.control(Control::Skip, None, 0).unwrap();
+        for now in [0, 20, 40, 60] {
+            state.engine.observe(now, Some(0), false);
+        }
+        state.update_status(60);
+        let working = state.status.prompt_id;
+        assert_eq!(state.status.timer.prompt, Some(Prompt::BreakActivity));
+        state.engine.observe(300, Some(240), false);
+        state.update_status(300);
+        assert_eq!(state.status.timer.prompt, Some(Prompt::BreakComplete));
+        assert!(state.apply_action(Action::StartWork, working, 300).is_err());
+        state
+            .apply_action(Action::ResumeWork, state.status.prompt_id, 300)
+            .unwrap();
+        assert_eq!(state.status.timer.phase, pomodoro_core::Phase::Working);
     }
 
     #[test]
@@ -279,16 +418,16 @@ mod tests {
         assert!(state.engine.act(Action::TakeBreak, 25 * 60));
         let completion = 30 * 60;
         state.engine.observe(completion, None, false);
-        state.update_status();
+        state.update_status(completion);
         let first = state.take_changes().unwrap();
         assert_eq!(first.prompt, Some(Prompt::BreakComplete));
         assert!(first.ring);
 
         state.engine.observe(completion + 1, None, true);
-        state.update_status();
+        state.update_status(completion + 1);
         assert_eq!(state.take_changes().unwrap().prompt, None);
         state.engine.observe(completion + 2, None, false);
-        state.update_status();
+        state.update_status(completion + 2);
         let returned = state.take_changes().unwrap();
         assert_eq!(returned.prompt, Some(Prompt::BreakComplete));
         assert_eq!(first.prompt_id, returned.prompt_id);

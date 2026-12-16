@@ -8,14 +8,14 @@ use tauri::{
 };
 
 #[derive(Default)]
-struct ShownPrompt(Mutex<Option<u64>>);
+struct ReminderVisible(Mutex<bool>);
 
 pub fn install_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Smart Pomodoro", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png"))?;
-    app.manage(ShownPrompt::default());
+    app.manage(ReminderVisible::default());
     TrayIconBuilder::new()
         .icon(icon)
         .menu(&menu)
@@ -55,16 +55,18 @@ pub fn open_main(app: &AppHandle) {
 pub fn present(app: &AppHandle, changes: Changes) {
     let _ = app.emit("timer-state", changes.status);
     if let Some(window) = app.get_webview_window("reminder") {
-        let state = app.state::<ShownPrompt>();
+        let state = app.state::<ReminderVisible>();
         let mut shown = state.0.lock().expect("visible reminder");
-        if changes.prompt.is_some() && *shown != Some(changes.prompt_id) {
-            if let Err(error) = show_quietly(&window) {
-                eprintln!("Cannot display reminder: {error}");
-            }
-            *shown = Some(changes.prompt_id);
-        } else if changes.prompt.is_none() && shown.take().is_some() {
-            if let Err(error) = hide_reminder(&window) {
-                eprintln!("Cannot hide reminder: {error}");
+        let should_show = changes.prompt.is_some();
+        if *shown != should_show {
+            let result = if should_show {
+                show_quietly(&window)
+            } else {
+                hide_reminder(&window)
+            };
+            match result {
+                Ok(()) => *shown = should_show,
+                Err(error) => eprintln!("Cannot change reminder visibility: {error}"),
             }
         }
     }

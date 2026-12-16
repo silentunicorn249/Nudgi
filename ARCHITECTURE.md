@@ -28,6 +28,12 @@ Both windows use a custom draggable header. The main window alone can call the m
 
 Windows uses a per-user Run entry for launch at sign-in. macOS uses a per-user LaunchAgent for the packaged app. Registration remains subject to OS policy. The macOS unlock notification is best effort. If activity detection is unavailable, the same work deadline still drives break reminders.
 
+## Commands and settings
+
+Both windows consume the same status snapshot. The runtime checks a timer ID for direct controls and a prompt ID for reminder answers. Normal countdown ticks keep the timer ID stable. A delayed drag or a click in an older prompt cannot change the next session. Replacing a prompt in place preserves a reminder window the user has moved.
+
+Settings updates carry changed fields only. The runtime validates and persists the merged settings before updating the engine. A failed save keeps the last confirmed configuration. Earlier settings files use defaults for missing activity thresholds and extension lengths.
+
 ## Related documents
 
 - [Product requirements](REQUIREMENTS.md)

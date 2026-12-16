@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use pomodoro_core::Action;
+use pomodoro_core::{Action, Control};
 use pomodoro_runtime::{DesktopState, SettingsPatch, Status};
 use tauri::{AppHandle, Manager};
 
@@ -26,6 +26,22 @@ fn act(
     prompt_id: u64,
 ) -> Result<Status, String> {
     let result = state.lock().expect("timer state").act(action, prompt_id);
+    schedule_update(&app);
+    result
+}
+
+#[tauri::command]
+fn control_timer(
+    app: AppHandle,
+    state: tauri::State<'_, State>,
+    action: Control,
+    timer_id: u64,
+    seconds_remaining: Option<u64>,
+) -> Result<Status, String> {
+    let result = state
+        .lock()
+        .expect("timer state")
+        .control(action, timer_id, seconds_remaining);
     schedule_update(&app);
     result
 }
@@ -85,7 +101,12 @@ fn main() {
                 desktop::open_main(app);
             }
         }))
-        .invoke_handler(tauri::generate_handler![status, act, save_settings])
+        .invoke_handler(tauri::generate_handler![
+            status,
+            act,
+            control_timer,
+            save_settings
+        ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
