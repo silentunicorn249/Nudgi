@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f5f0">
+    <title>Smart Pomodoro</title>
+  </head>
+  <body>
+    <div id="app" class="app" hidden>
+      <header class="app-header">
+        <span class="app-icon" aria-hidden="true"></span>
+        <h1>Smart Pomodoro</h1>
+      </header>
+
+      <main class="app-content">
+        <section class="timer" aria-labelledby="timer-label">
+          <div class="timer-dial" id="timer-dial">
+            <div class="timer-face">
+              <p class="timer-label" id="timer-label">Next break reminder in</p>
+              <p class="countdown" id="countdown" role="timer" aria-live="off">—:—</p>
+            </div>
+          </div>
+          <div class="timer-tools">
+            <p class="activity" id="activity">
+              <span class="activity-dot" aria-hidden="true"></span>
+              <span id="activity-text">Connecting to timer</span>
+            </p>
+          </div>
+        </section>
+        <div id="main-reminder"></div>
+        <p class="message error" id="activity-error" role="alert" hidden></p>
+
+        <form class="settings" id="settings" aria-labelledby="settings-title">
+          <div class="settings-header">
+            <h2 id="settings-title">Settings</h2>
+            <button class="button button-save" id="save" type="submit" disabled>Save changes</button>
+          </div>
+          <fieldset id="settings-fields" disabled>
+            <div class="duration-fields">
+              <label class="field">
+                <span>Work interval</span>
+                <span class="duration-input">
+                  <input id="work-minutes" type="number" min="1" max="240" step="1" required aria-describedby="work-unit">
+                  <span class="unit" id="work-unit">min</span>
+                </span>
+              </label>
+              <label class="field">
+                <span>Scheduled break</span>
+                <span class="duration-input">
+                  <input id="break-minutes" type="number" min="1" max="120" step="1" required aria-describedby="break-unit">
+                  <span class="unit" id="break-unit">min</span>
+                </span>
+              </label>
+            </div>
+            <label class="startup">
+              <span>Start at sign-in</span>
+              <input class="switch" id="autostart" type="checkbox" role="switch" aria-describedby="startup-issue">
+            </label>
+            <p class="message warning" id="startup-issue" role="status" hidden></p>
+          </fieldset>
+          <p class="message" id="save-message" role="status" hidden></p>
+        </form>
+      </main>
+
+      <footer class="app-footer">Closing this window keeps your reminders running.</footer>
+    </div>
+    <main class="reminder-window" id="reminder-window" hidden>
+      <div id="reminder-content"></div>
+    </main>
+    <template id="prompt-template">
+      <section class="prompt-card" hidden>
+        <div class="prompt-brand" aria-hidden="true">
+          <span class="app-icon"></span>
+          <span>Smart Pomodoro</span>
+        </div>
+        <h2 class="prompt-title"></h2>
+        <p class="prompt-body"></p>
+        <div class="prompt-actions">
+          <button class="button button-secondary prompt-secondary" type="button"></button>
+          <button class="button button-primary prompt-primary" type="button"></button>
+        </div>
+        <p class="message error prompt-error" role="alert" hidden></p>
+      </section>
+    </template>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

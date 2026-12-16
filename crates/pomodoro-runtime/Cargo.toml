@@ -1,0 +1,11 @@
+[package]
+name = "pomodoro-runtime"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+pomodoro-core = { path = "../pomodoro-core" }
+pomodoro-platform = { path = "../pomodoro-platform" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"

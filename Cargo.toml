@@ -1,0 +1,4 @@
+[workspace]
+members = ["crates/pomodoro-core", "crates/pomodoro-platform", "crates/pomodoro-runtime", "src-tauri"]
+default-members = ["crates/pomodoro-core", "crates/pomodoro-platform", "crates/pomodoro-runtime", "src-tauri"]
+resolver = "2"
