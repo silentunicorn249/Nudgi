@@ -14,7 +14,11 @@
 }
 
 :root:has(#app:not([hidden])) {
-  scrollbar-gutter: stable both-edges;
+  scrollbar-width: none;
+}
+
+:root:has(#app:not([hidden]))::-webkit-scrollbar {
+  display: none;
 }
 
 * {
@@ -51,6 +55,17 @@ button, input[type="checkbox"] {
   max-width: 620px;
   margin: 0 auto;
   padding: 0 24px 16px;
+}
+
+@supports not selector(:has(*)) {
+  .app {
+    max-height: 100vh;
+    overflow-y: auto;
+  }
+
+  .app::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .window-header,

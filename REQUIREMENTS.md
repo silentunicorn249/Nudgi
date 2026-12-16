@@ -11,7 +11,7 @@ Smart Pomodoro automatically tracks the interval until the next break reminder.
 - Begin the work countdown automatically when the app launches, whether at sign-in or when opened manually.
 - Closing the main window hides it and keeps the timer and reminders running. Quit from the Windows system tray or macOS menu bar stops the app until its next launch.
 - Both windows have custom draggable headings. The resizable main window shows only **Minimize** and **Close**, on the right on Windows and the left on macOS. The reminder stays above ordinary windows with no window controls.
-- Opening or closing Settings keeps the timer centered and the header and cards at the same horizontal positions, even when a scrollbar appears.
+- Hide the main window’s scrollbar without reserving space for it. Keep Settings scrollable by wheel, trackpad and keyboard. Opening or closing Settings keeps the timer centered and the header and cards at the same horizontal positions.
 
 ### Work and break timing
 
