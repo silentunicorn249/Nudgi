@@ -52,9 +52,14 @@ button, input[type="checkbox"] {
 }
 
 .app {
+  padding-bottom: 16px;
+}
+
+.app-content,
+.app-footer {
   max-width: 620px;
-  margin: 0 auto;
-  padding: 0 24px 16px;
+  margin-inline: auto;
+  padding-inline: 24px;
 }
 
 @supports not selector(:has(*)) {
@@ -72,11 +77,10 @@ button, input[type="checkbox"] {
 .window-heading,
 .window-controls {
   display: flex;
-  align-items: center;
 }
 
 .window-header {
-  gap: 12px;
+  min-height: 38px;
   margin-bottom: 8px;
   border-bottom: 1px solid #e4eae1;
 }
@@ -91,9 +95,10 @@ button, input[type="checkbox"] {
 
 .window-heading {
   flex: 1;
+  align-items: center;
   gap: 9px;
   min-width: 0;
-  min-height: 47px;
+  padding-inline: 10px;
   user-select: none;
 }
 
@@ -105,19 +110,21 @@ button, input[type="checkbox"] {
 
 .window-controls {
   flex: none;
-  gap: 3px;
 }
 
 .window-button {
+  appearance: none;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 29px;
+  width: 46px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
   color: #365347;
   background: transparent;
+}
+
+.window-button:focus-visible {
+  outline-offset: -3px;
 }
 
 .window-button:hover {
@@ -617,7 +624,7 @@ fieldset {
 }
 
 .app-footer {
-  padding: 14px 0 0;
+  padding-top: 14px;
   color: var(--text-muted);
   font-size: 12px;
   line-height: 1.4;
@@ -657,13 +664,14 @@ fieldset {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  padding: 0 12px 12px;
+  padding-bottom: 12px;
 }
 
 #reminder-content {
   flex: 1;
   display: grid;
   align-content: center;
+  padding-inline: 12px;
 }
 
 .reminder-window .prompt-card {
@@ -679,7 +687,8 @@ fieldset {
 }
 
 @media (max-width: 340px) {
-  .app {
+  .app-content,
+  .app-footer {
     padding-inline: 14px;
   }
 

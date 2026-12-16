@@ -31,6 +31,7 @@ Real keyboard and mouse return signals, audible playback, sign-in registration, 
 
 ## Repeatable integration checks
 
+- At minimum, default and wide window sizes, check that both title bars span the window. Hover at the top-right pixel on Windows or top-left pixel on macOS. The Close button should highlight there, including after scrolling Settings. Check that timer and Settings cards retain their margins.
 - With classic OS scrollbars enabled, open and close Settings at 400×540, 520×560 and 770×590. The dial center should stay at 200, 260 and 385 pixels respectively. Check for a hidden scrollbar with no reserved gutter, constant header and card widths, and unchanged reminder layout. Use the wheel and keyboard to reach **Save changes** and check that the header stays visible.
 - Run the Rust workspace tests and the TypeScript production build. Check the Rust backend independently for Apple Silicon. Use the native app on each supported OS for window behavior and sound.
 - Use isolated settings for a short work → extension → break → early activity → return cycle. Confirm that only an explicit response restarts work after a scheduled break.
