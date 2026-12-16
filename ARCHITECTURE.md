@@ -34,6 +34,10 @@ Both windows consume the same status snapshot. The runtime checks a timer ID for
 
 Settings updates carry changed fields only. The runtime validates and persists the merged settings before updating the engine. A failed save keeps the last confirmed configuration. Earlier settings files use defaults for missing activity thresholds and extension lengths.
 
+## Reminder sounds
+
+The runtime identifies a new work reminder by its prompt ID. Scheduled break completion has a separate count because the return question can appear later. The desktop host plays the bundled sound on a single audio thread. Updating two windows, changing an activity question, or restoring a visible prompt after unlock cannot replay a previously handled sound.
+
 ## Related documents
 
 - [Product requirements](REQUIREMENTS.md)

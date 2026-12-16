@@ -166,6 +166,7 @@ pub struct Engine {
     prompt: Option<Prompt>,
     prompt_id: u64,
     break_return: Option<BreakReturn>,
+    completed_breaks: u64,
     locked: bool,
     idle_available: bool,
     input_at: Option<u64>,
@@ -189,6 +190,7 @@ impl Engine {
             prompt: None,
             prompt_id: 0,
             break_return: None,
+            completed_breaks: 0,
             locked: false,
             idle_available: false,
             input_at: None,
@@ -378,6 +380,10 @@ impl Engine {
         self.prompt_id
     }
 
+    pub fn completed_breaks(&self) -> u64 {
+        self.completed_breaks
+    }
+
     fn observe_idle(&mut self, now: u64, seconds: u64) {
         let last_input_at = now.saturating_sub(seconds).max(self.idle_eligible_since);
         let prior = self.idle.take();
@@ -478,6 +484,7 @@ impl Engine {
             self.expired = true;
             self.timer_id += 1;
             if self.session == Session::Break {
+                self.completed_breaks += 1;
                 self.break_return = Some(BreakReturn::FirstActivity {
                     deadline: self.clock.deadline().expect("running break"),
                 });

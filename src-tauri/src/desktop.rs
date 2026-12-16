@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{mpsc, Mutex};
 
 use pomodoro_runtime::Changes;
 use tauri::{
@@ -10,12 +10,21 @@ use tauri::{
 #[derive(Default)]
 struct ReminderVisible(Mutex<bool>);
 
+struct ChimePlayer(mpsc::Sender<()>);
+
 pub fn install_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Smart Pomodoro", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png"))?;
     app.manage(ReminderVisible::default());
+    let (play, chimes) = mpsc::channel();
+    app.manage(ChimePlayer(play));
+    std::thread::spawn(move || {
+        while chimes.recv().is_ok() {
+            play_chime();
+        }
+    });
     TrayIconBuilder::new()
         .icon(icon)
         .menu(&menu)
@@ -70,8 +79,14 @@ pub fn present(app: &AppHandle, changes: Changes) {
             }
         }
     }
-    if changes.ring {
-        ring();
+    if changes.chimes > 0 {
+        let player = app.state::<ChimePlayer>();
+        for _ in 0..changes.chimes {
+            if player.0.send(()).is_err() {
+                eprintln!("Cannot queue reminder chime");
+                break;
+            }
+        }
     }
 }
 
@@ -173,33 +188,40 @@ fn hide_reminder(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error
 }
 
 #[cfg(windows)]
-fn ring() {
-    use windows_sys::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY, SND_NODEFAULT};
+fn play_chime() {
+    use windows_sys::Win32::Media::Audio::{PlaySoundW, SND_MEMORY, SND_NODEFAULT, SND_SYNC};
 
     static CHIME: &[u8] = include_bytes!("../chime.wav");
-    // PlaySound retains the buffer during asynchronous playback. The bytes are static.
+    // The static WAV bytes remain valid throughout synchronous playback on the audio thread.
     unsafe {
         PlaySoundW(
             CHIME.as_ptr().cast(),
             std::ptr::null_mut(),
-            SND_ASYNC | SND_MEMORY | SND_NODEFAULT,
+            SND_SYNC | SND_MEMORY | SND_NODEFAULT,
         );
     }
 }
 
 #[cfg(target_os = "macos")]
-fn ring() {
+fn play_chime() {
     use std::io::Write;
 
-    std::thread::spawn(|| -> std::io::Result<()> {
+    let result = (|| -> std::io::Result<()> {
         let mut file = tempfile::Builder::new().suffix(".wav").tempfile()?;
         file.write_all(include_bytes!("../chime.wav"))?;
-        std::process::Command::new("/usr/bin/afplay")
+        let status = std::process::Command::new("/usr/bin/afplay")
             .arg(file.path())
             .status()?;
-        Ok(())
-    });
+        if status.success() {
+            Ok(())
+        } else {
+            Err(std::io::Error::other(status.to_string()))
+        }
+    })();
+    if let Err(error) = result {
+        eprintln!("Cannot play reminder chime: {error}");
+    }
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-fn ring() {}
+fn play_chime() {}

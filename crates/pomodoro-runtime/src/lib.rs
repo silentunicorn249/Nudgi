@@ -41,8 +41,7 @@ pub struct SettingsPatch {
 pub struct Changes {
     pub status: Status,
     pub prompt: Option<Prompt>,
-    pub prompt_id: u64,
-    pub ring: bool,
+    pub chimes: u64,
 }
 
 pub struct DesktopState {
@@ -54,7 +53,8 @@ pub struct DesktopState {
     suspended: bool,
     status: Status,
     last_painted_revision: Option<u64>,
-    last_chime_id: Option<u64>,
+    last_announced_break_offer: Option<u64>,
+    announced_break_completions: u64,
     startup_issue: Option<String>,
     startup_registration: bool,
 }
@@ -84,7 +84,8 @@ impl DesktopState {
             locked: false,
             suspended: false,
             last_painted_revision: None,
-            last_chime_id: None,
+            last_announced_break_offer: None,
+            announced_break_completions: 0,
             startup_issue: None,
             startup_registration,
         };
@@ -224,15 +225,21 @@ impl DesktopState {
         self.last_painted_revision = Some(self.status.revision);
         let prompt = self.status.timer.prompt;
         let prompt_id = self.status.prompt_id;
-        let ring = prompt == Some(Prompt::BreakComplete) && self.last_chime_id != Some(prompt_id);
-        if ring {
-            self.last_chime_id = Some(prompt_id);
+        // A completed break can chime while its return question is waiting for input.
+        let mut chimes = 0;
+        if !self.status.timer.locked {
+            let completed = self.engine.completed_breaks();
+            chimes = completed - self.announced_break_completions;
+            self.announced_break_completions = completed;
+        }
+        if prompt == Some(Prompt::TakeBreak) && self.last_announced_break_offer != Some(prompt_id) {
+            self.last_announced_break_offer = Some(prompt_id);
+            chimes += 1;
         }
         Some(Changes {
             status: self.status.clone(),
             prompt,
-            prompt_id,
-            ring,
+            chimes,
         })
     }
 
@@ -401,9 +408,11 @@ mod tests {
         state.update_status(60);
         let working = state.status.prompt_id;
         assert_eq!(state.status.timer.prompt, Some(Prompt::BreakActivity));
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
         state.engine.observe(300, Some(240), false);
         state.update_status(300);
         assert_eq!(state.status.timer.prompt, Some(Prompt::BreakComplete));
+        assert_eq!(state.take_changes().unwrap().chimes, 1);
         assert!(state.apply_action(Action::StartWork, working, 300).is_err());
         state
             .apply_action(Action::ResumeWork, state.status.prompt_id, 300)
@@ -421,7 +430,7 @@ mod tests {
         state.update_status(completion);
         let first = state.take_changes().unwrap();
         assert_eq!(first.prompt, Some(Prompt::BreakComplete));
-        assert!(first.ring);
+        assert_eq!(first.chimes, 1);
 
         state.engine.observe(completion + 1, None, true);
         state.update_status(completion + 1);
@@ -430,7 +439,111 @@ mod tests {
         state.update_status(completion + 2);
         let returned = state.take_changes().unwrap();
         assert_eq!(returned.prompt, Some(Prompt::BreakComplete));
-        assert_eq!(first.prompt_id, returned.prompt_id);
-        assert!(!returned.ring);
+        assert_eq!(first.status.prompt_id, returned.status.prompt_id);
+        assert_eq!(returned.chimes, 0);
+    }
+
+    #[test]
+    fn new_work_offers_chime_once_including_after_both_extensions() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        state.engine.observe(1500, None, false);
+        state.update_status(1500);
+        assert_eq!(state.take_changes().unwrap().chimes, 1);
+        assert!(state.take_changes().is_none());
+        state.engine.observe(1501, Some(0), false);
+        state.update_status(1501);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+
+        assert!(state.engine.act(Action::Snooze, 1501));
+        state.engine.observe(1801, None, false);
+        state.update_status(1801);
+        assert_eq!(state.take_changes().unwrap().chimes, 1);
+        assert!(state.engine.act(Action::TakeBreak, 1801));
+        for now in [1801, 1821, 1841, 1861] {
+            state.engine.observe(now, Some(0), false);
+        }
+        state.update_status(1861);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+        assert!(state.engine.act(Action::ExtendWork, 1861));
+        state.engine.observe(1921, None, false);
+        state.update_status(1921);
+        assert_eq!(state.take_changes().unwrap().chimes, 1);
+    }
+
+    #[test]
+    fn a_scheduled_break_chimes_before_return_input_and_never_repeats_when_asked() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        state.engine.control(Control::Skip, None, 0).unwrap();
+        state.update_status(0);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+
+        state.engine.observe(300, Some(300), false);
+        state.update_status(300);
+        let finished = state.take_changes().unwrap();
+        assert_eq!(finished.chimes, 1);
+        assert_eq!(finished.prompt, None);
+
+        state.engine.observe(310, Some(0), false);
+        state.update_status(310);
+        let returned = state.take_changes().unwrap();
+        assert_eq!(returned.chimes, 0);
+        assert_eq!(returned.prompt, Some(Prompt::BreakComplete));
+        assert!(state.engine.act(Action::NotBack, 310));
+        for now in [330, 350, 370] {
+            state.engine.observe(now, Some(0), false);
+        }
+        state.update_status(370);
+        let repeated = state.take_changes().unwrap();
+        assert_eq!(repeated.chimes, 0);
+        assert_eq!(repeated.prompt, Some(Prompt::BreakComplete));
+    }
+
+    #[test]
+    fn locked_break_completion_is_announced_once_when_the_session_unlocks() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        state.engine.control(Control::Skip, None, 0).unwrap();
+        state.engine.observe(300, None, true);
+        state.update_status(300);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+        state.engine.observe(400, Some(200), false);
+        state.update_status(400);
+        let finished = state.take_changes().unwrap();
+        assert_eq!(finished.chimes, 1);
+        assert_eq!(finished.prompt, None);
+    }
+
+    #[test]
+    fn pauses_manual_skips_and_deferred_defaults_do_not_chime() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        let settings = Settings {
+            work_minutes: 2,
+            ..Settings::default()
+        };
+        state.engine.update_settings(settings, 600).unwrap();
+        state.update_status(600);
+        let saved = state.take_changes().unwrap();
+        assert_eq!(saved.prompt, None);
+        assert_eq!(saved.chimes, 0);
+        assert_eq!(saved.status.timer.seconds_remaining, 900);
+
+        state.engine.control(Control::Pause, None, 610).unwrap();
+        for now in [610, 630, 650, 670] {
+            state.engine.observe(now, Some(0), false);
+        }
+        state.update_status(670);
+        let paused = state.take_changes().unwrap();
+        assert_eq!(paused.prompt, Some(Prompt::ResumePaused));
+        assert_eq!(paused.chimes, 0);
+
+        state.engine.control(Control::Skip, None, 670).unwrap();
+        state.update_status(670);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+        state.engine.control(Control::Skip, None, 700).unwrap();
+        state.update_status(700);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
     }
 }
