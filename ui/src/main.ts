@@ -80,7 +80,8 @@ const saveButton = element<HTMLButtonElement>("save");
 const saveMessage = element("save-message");
 const startupIssue = element("startup-issue");
 const reminderWindow = element("reminder-window");
-const isReminder = isTauri() && getCurrentWindow().label === "reminder";
+const desktopWindow = isTauri() ? getCurrentWindow() : null;
+const isReminder = desktopWindow?.label === "reminder";
 const promptMount = element(isReminder ? "reminder-content" : "main-reminder");
 
 const promptTemplate = element<HTMLTemplateElement>("prompt-template");
@@ -124,6 +125,37 @@ function errorText(error: unknown) {
   if (error instanceof Error) return error.message;
   if (typeof error === "string") return error;
   return "Please try again.";
+}
+
+function connectWindowControls() {
+  const nativeWindow = desktopWindow;
+  if (!nativeWindow) return;
+
+  const windowError = isReminder ? promptError : activityError;
+  function run(action: () => Promise<void>) {
+    void action().catch((error) => message(windowError, errorText(error), true));
+  }
+
+  const heading = (isReminder ? reminderWindow : app).querySelector<HTMLElement>(".window-heading");
+  if (heading) {
+    heading.addEventListener("mousedown", (event) => {
+      if (event.buttons !== 1) return;
+      event.preventDefault();
+      run(() => nativeWindow.startDragging());
+    });
+  }
+
+  if (isReminder) return;
+
+  const controls = element("window-controls");
+  const close = element("window-close");
+  if (navigator.userAgent.includes("Macintosh")) {
+    element("main-header").prepend(controls);
+    controls.prepend(close);
+  }
+  element("window-minimize").addEventListener("click", () => run(() => nativeWindow.minimize()));
+  close.addEventListener("click", () => run(() => nativeWindow.hide()));
+  controls.hidden = false;
 }
 
 function applySettings(settings: Settings) {
@@ -296,4 +328,5 @@ async function connect() {
   }
 }
 
+connectWindowControls();
 void connect();

@@ -14,9 +14,9 @@ The backend exposes its state and reminder events using Rust types. The UI host 
 
 Evaluate existing maintained crates and OS bindings before adding platform code. Prefer integrations that work independently of Tauri. If a native capability has no practical independent route and Tauri provides one, isolate its use at the host boundary and record the reason and replacement options here.
 
-## Planned window changes
+## Desktop windows
 
-The [planned enhancements](REQUIREMENTS.md#tbd-enhancements) replace the OS title bar on both the main window and the reminder. The UI host owns both custom headers and their window actions. This keeps window layout and platform conventions independent of the Rust timer and activity detection.
+Both windows use a custom draggable header. The main window alone can call the minimize and hide APIs. The reminder keeps its existing non-activating presentation. Limiting these permissions to the UI host keeps layout and window behavior independent of the Rust timer and activity detection.
 
 ## Current implementation
 

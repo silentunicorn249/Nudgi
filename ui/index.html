@@ -8,9 +8,15 @@
   </head>
   <body>
     <div id="app" class="app" hidden>
-      <header class="app-header">
-        <span class="app-icon" aria-hidden="true"></span>
-        <h1>Smart Pomodoro</h1>
+      <header class="window-header" id="main-header">
+        <div class="window-heading">
+          <span class="app-icon" aria-hidden="true"></span>
+          <h1>Smart Pomodoro</h1>
+        </div>
+        <div class="window-controls" id="window-controls" hidden>
+          <button class="window-button window-minimize" id="window-minimize" type="button" aria-label="Minimize" title="Minimize"></button>
+          <button class="window-button window-close" id="window-close" type="button" aria-label="Close" title="Close"></button>
+        </div>
       </header>
 
       <main class="app-content">
@@ -65,15 +71,17 @@
 
       <footer class="app-footer">Closing this window keeps your reminders running.</footer>
     </div>
-    <main class="reminder-window" id="reminder-window" hidden>
-      <div id="reminder-content"></div>
-    </main>
+    <div class="reminder-window" id="reminder-window" hidden>
+      <header class="window-header">
+        <div class="window-heading">
+          <span class="app-icon" aria-hidden="true"></span>
+          <h1>Smart Pomodoro</h1>
+        </div>
+      </header>
+      <main id="reminder-content"></main>
+    </div>
     <template id="prompt-template">
       <section class="prompt-card" hidden>
-        <div class="prompt-brand" aria-hidden="true">
-          <span class="app-icon"></span>
-          <span>Smart Pomodoro</span>
-        </div>
         <h2 class="prompt-title"></h2>
         <p class="prompt-body"></p>
         <div class="prompt-actions">

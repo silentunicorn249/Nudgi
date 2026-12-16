@@ -12,6 +12,7 @@ This section describes the baseline. The approved enhancements below change when
 - Enable silent launch at sign-in by default where permitted. Let the user disable it in settings.
 - Begin the work countdown automatically when the app launches, whether at sign-in or when opened manually.
 - Closing the main window hides it and keeps the timer and reminders running. Quit from the Windows system tray or macOS menu bar stops the app until its next launch.
+- Both windows have custom draggable headings. The resizable main window shows only **Minimize** and **Close**, on the right on Windows and the left on macOS. The reminder stays above ordinary windows with no window controls.
 
 ### Work and break timing
 
@@ -29,7 +30,7 @@ This section describes the baseline. The approved enhancements below change when
 
 ## TBD enhancements
 
-**Requirements approved on 16 December 2026.** All five enhancements await implementation and verification. Configurable timing applies across them. See the [enhancement brief](https://chatgpt.com/space/page_c76f060a81f08191b13bbcbcdf161e44) and [proposed commit sequence](IMPLEMENTATION_PLAN.md). Move each completed behavior into the first release section once verified.
+**Requirements approved on 16 December 2026.** See the [enhancement brief](https://chatgpt.com/space/page_c76f060a81f08191b13bbcbcdf161e44) and [implementation plan](IMPLEMENTATION_PLAN.md). Move each completed behavior into the first release section once verified.
 
 - **Configurable timing (agreed for the enhancements).** Let users adjust all timer durations and activity thresholds. Defaults include 25 minutes of work, 5 minutes of rest, 10 minutes of inactivity during work, 1 minute of continuous activity for detection and repeat questions, and a 30-second allowance for pauses within that minute. Give each work extension its own setting and show its chosen duration in the corresponding button label and countdown.
   - **Before a break**, the extension on **Time for a break** defaults to 5 minutes.
@@ -62,9 +63,6 @@ This section describes the baseline. The approved enhancements below change when
   - **Examples.** After 10 minutes of work, changing the work duration from 25 to 40 minutes leaves 30 minutes. After 2 minutes of rest, changing the break from 5 to 3 minutes leaves 1 minute and the ring shows one third remaining.
   - **Deferred change example.** After 10 minutes of a 25-minute work session, saving a 2-minute default leaves 15 minutes on the clock and 15/25 of the ring. The next work session starts at 2:00.
 - **Chimes and reminders.** Play one chime each time a new “Time for a break” reminder appears, including after either work extension. Keep the existing soft chime at scheduled break completion, even when the return question waits for input. Showing the same reminder in both windows or leaving it unanswered must not repeat the chime. Manual skips, activity questions and pause reminders are silent. Leave keyboard focus in the current app.
-- **Window design (scope and controls agreed).** Replace the OS title bar with a custom header on both the main window and the reminder on Windows and macOS.
-  - **Main window.** Show only **Minimize** and **Close** as window controls. Closing hides the app and keeps the timer running. Quit remains available from the system tray or menu bar.
-  - **Layout.** Keep the main window resizable and place the two buttons on the right on Windows and the left on macOS. Let users drag either window by its heading. Keep the reminder above ordinary windows with no window controls.
 
 ## Deferred beyond the first release
 

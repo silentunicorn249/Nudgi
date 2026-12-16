@@ -18,6 +18,8 @@
         "height": 700,
         "minWidth": 400,
         "minHeight": 540,
+        "decorations": false,
+        "maximizable": false,
         "visible": false
       },
       {
@@ -25,6 +27,7 @@
         "title": "Smart Pomodoro reminder",
         "width": 400,
         "height": 270,
+        "decorations": false,
         "visible": false,
         "focus": false,
         "resizable": false,
