@@ -31,6 +31,7 @@ Real keyboard and mouse return signals, audible playback, sign-in registration, 
 
 ## Repeatable integration checks
 
+- With classic scrollbars enabled, open and close Settings at 400×540, 520×560 and 770×590. The dial center should stay at 200, 260 and 385 pixels respectively. Check that the header and card widths stay constant, all settings remain reachable by scrolling, and the reminder keeps its full width.
 - Run the Rust workspace tests and the TypeScript production build. Check the Rust backend independently for Apple Silicon. Use the native app on each supported OS for window behavior and sound.
 - Use isolated settings for a short work → extension → break → early activity → return cycle. Confirm that only an explicit response restarts work after a scheduled break.
 - Check both signal availability and elapsed-time fallback. Repeat after suspend and unlock, and with the main window hidden. A real managed-device test is separate from simulating missing input signals.

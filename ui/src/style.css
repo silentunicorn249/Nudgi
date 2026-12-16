@@ -13,6 +13,10 @@
   --surface: #ffffff;
 }
 
+:root:has(#app:not([hidden])) {
+  scrollbar-gutter: stable both-edges;
+}
+
 * {
   box-sizing: border-box;
 }
