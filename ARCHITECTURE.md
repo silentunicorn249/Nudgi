@@ -18,9 +18,13 @@ Evaluate existing maintained crates and OS bindings before adding platform code.
 
 Both windows use a custom draggable header. The main window alone can call the minimize and hide APIs. The reminder keeps its existing non-activating presentation. Limiting these permissions to the UI host keeps layout and window behavior independent of the Rust timer and activity detection.
 
-## Current implementation
+## Timer state and activity
 
-`pomodoro-core` owns the timer and accepts observations and actions. It starts the work interval on launch and starts a break only after the user accepts a break reminder. `pomodoro-platform` reads native signals. `pomodoro-runtime` wires them together and stores preferences locally. The backend uses a monotonic clock that includes system sleep on both platforms and holds prompts while the session is known to be locked. Tauri handles presentation, the event loop, and bringing the existing window forward on a second launch.
+`pomodoro-core` owns work, breaks, and the two work extensions. It starts work on launch. Accepting a reminder or skipping work starts a full break. The countdown stores elapsed time and its current dial scale independently of the saved defaults. Pausing freezes elapsed time. The engine sends both the remaining seconds and the dial scale to the UI so a deferred settings change cannot freeze or distort the ring.
+
+`pomodoro-platform` reads native signals. The engine measures sustained use between input observations and allows short reading gaps. A click followed by silence cannot qualify on its own. A break can expire while the app waits for the first new input. The engine distinguishes waiting for that input from a user answering **No**, which requires a new period of sustained activity.
+
+`pomodoro-runtime` connects the engine to the platform and stores preferences locally. The backend uses a monotonic clock that includes system sleep on both platforms. It discards activity evidence across lock or sleep and holds prompts while the session is known to be locked. Tauri handles presentation, the event loop, and bringing the existing window forward on a second launch.
 
 Windows uses a per-user Run entry for launch at sign-in. macOS uses a per-user LaunchAgent for the packaged app. Registration remains subject to OS policy. The macOS unlock notification is best effort. If activity detection is unavailable, the same work deadline still drives break reminders.
 

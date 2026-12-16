@@ -153,6 +153,7 @@ impl DesktopState {
             work_minutes: patch.work_minutes.unwrap_or(previous.work_minutes),
             break_minutes: patch.break_minutes.unwrap_or(previous.break_minutes),
             autostart: patch.autostart.unwrap_or(previous.autostart),
+            ..previous
         }
         .validate()?;
         if settings == previous {
