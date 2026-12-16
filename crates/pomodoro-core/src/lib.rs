@@ -496,11 +496,7 @@ impl Engine {
 
         match self.break_return {
             Some(BreakReturn::FirstActivity { deadline }) => {
-                if !self.idle_available
-                    || self.input_at.is_some_and(|input| {
-                        input >= deadline && input >= self.activity.eligible_since()
-                    })
-                {
+                if !self.idle_available || self.input_at.is_some_and(|input| input >= deadline) {
                     self.set_prompt(Some(Prompt::BreakComplete));
                 }
             }

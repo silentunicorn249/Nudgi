@@ -22,7 +22,7 @@ Both windows use a custom draggable header. The main window alone can call the m
 
 `pomodoro-core` owns work, breaks, and the two work extensions. It starts work on launch. Accepting a reminder or skipping work starts a full break. The countdown stores elapsed time and its current dial scale independently of the saved defaults. Pausing freezes elapsed time. The engine sends both the remaining seconds and the dial scale to the UI so a deferred settings change cannot freeze or distort the ring.
 
-`pomodoro-platform` reads native signals. The engine measures sustained use between input observations and allows short reading gaps. A click followed by silence cannot qualify on its own. A break can expire while the app waits for the first new input. The engine distinguishes waiting for that input from a user answering **No**, which requires a new period of sustained activity.
+`pomodoro-platform` reads native signals. The engine measures sustained use between input observations and allows short reading gaps. A click followed by silence cannot qualify on its own. A break can expire while the app waits for the first new input. On unlock, input at or after the break deadline can confirm activity even if it preceded the unlock notification. Answering **No** requires a new period of sustained activity before another prompt.
 
 `pomodoro-runtime` connects the engine to the platform and stores preferences locally. The backend uses a monotonic clock that includes system sleep on both platforms. It discards activity evidence across lock or sleep and holds prompts while the session is known to be locked. Tauri handles presentation, the event loop, and bringing the existing window forward on a second launch.
 

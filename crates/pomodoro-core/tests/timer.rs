@@ -593,3 +593,16 @@ fn return_uses_an_input_at_or_after_the_actual_break_deadline() {
     timer.observe(402, Some(1), false);
     assert_eq!(timer.snapshot(402).prompt, Some(Prompt::BreakComplete));
 }
+
+#[test]
+fn recent_unlock_input_can_trigger_the_return_question_after_a_finished_break() {
+    let mut timer = engine();
+    timer.control(Control::Skip, None, 100).unwrap();
+    timer.observe(400, None, true);
+    assert_eq!(timer.snapshot(400).prompt, None);
+    timer.observe(410, Some(11), false);
+    assert_eq!(timer.snapshot(410).prompt, None);
+    timer.observe(420, None, true);
+    timer.observe(450, Some(1), false);
+    assert_eq!(timer.snapshot(450).prompt, Some(Prompt::BreakComplete));
+}

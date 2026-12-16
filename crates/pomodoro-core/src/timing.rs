@@ -78,10 +78,6 @@ impl ContinuousActivity {
         }
     }
 
-    pub fn eligible_since(&self) -> u64 {
-        self.eligible_since
-    }
-
     pub fn reached_threshold(
         &mut self,
         now: u64,
