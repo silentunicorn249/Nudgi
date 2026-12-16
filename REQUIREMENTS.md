@@ -1,8 +1,14 @@
-# Smart Pomodoro requirements
+# Nudgi requirements
 
-Smart Pomodoro automatically tracks the interval until the next break reminder.
+Nudgi is the product name for the Smart Pomodoro project. It automatically tracks the interval until the next break reminder.
 
 ## First release
+
+### Appearance
+
+- Use the Nudgi wordmark and apricot dot in both windows. Center the countdown inside the ring. Place the primary Pause or Resume button below it, with Reset and Skip on either side during a timed session.
+- Use forest green on warm ivory in Light mode and mint on deep evergreen in Dark mode. Use clay or peach for the break reminder action and keep the same layout and labels across themes.
+- Offer **System**, **Light**, and **Dark** under **Settings → Appearance**. Default to System for new and existing settings files without a preference. Apply a saved choice to both windows and keep it across launches. In System mode, follow appearance changes from the OS while the app is running.
 
 ### Startup and background operation
 

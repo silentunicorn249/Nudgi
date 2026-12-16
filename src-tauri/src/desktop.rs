@@ -13,7 +13,7 @@ struct ReminderVisible(Mutex<bool>);
 struct ChimePlayer(mpsc::Sender<()>);
 
 pub fn install_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open Smart Pomodoro", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open Nudgi", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png"))?;
@@ -28,7 +28,7 @@ pub fn install_tray(app: &AppHandle) -> tauri::Result<()> {
     TrayIconBuilder::new()
         .icon(icon)
         .menu(&menu)
-        .tooltip("Smart Pomodoro")
+        .tooltip("Nudgi")
         .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => open_main(app),

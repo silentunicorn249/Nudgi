@@ -3,6 +3,7 @@ export type PromptAction = "resumeWork" | "wasAway" | "wasWorking" | "takeBreak"
 export type TimerAction = "pause" | "resume" | "reset" | "skip" | "editRemaining" | "resumeWork";
 export type Prompt = "away" | "takeBreak" | "breakActivity" | "breakComplete" | "resumePaused";
 export type Phase = "working" | "break" | "snoozed";
+export type Appearance = "system" | "light" | "dark";
 
 export interface Settings {
   workMinutes: number;
@@ -17,6 +18,7 @@ export interface Settings {
 
 export interface Status {
   settings: Settings;
+  appearance: Appearance;
   phase: Phase;
   prompt: Prompt | null;
   promptId: number;
@@ -102,9 +104,9 @@ export function timerLabel(status: Status) {
   if (status.awaitingReturn) return "Break complete";
   switch (status.phase) {
     case "working":
-      return status.paused ? "Work paused" : "Work time left";
+      return status.paused ? "Focus paused" : "Focus";
     case "break":
-      return status.paused ? "Break paused" : "Break time left";
+      return status.paused ? "Break paused" : "Break";
     case "snoozed":
       return status.paused ? "Extra work paused" : "Extra work time left";
   }

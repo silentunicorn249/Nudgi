@@ -1,11 +1,12 @@
-# Smart Pomodoro
+# Nudgi
 
-Smart Pomodoro runs in the Windows system tray or macOS menu bar and counts down to your next break reminder automatically. Select **Start break** when the reminder appears to begin the break countdown.
+Nudgi runs in the Windows system tray or macOS menu bar and counts down to your next break reminder automatically. Select **Start break** when the reminder appears to begin the break countdown.
 
 ## Using the timer
 
 - Click the time to enter minutes or a value such as `2:30`. Press Enter to apply it or Escape to cancel. You can also drag the ring. These edits affect only the time left in this session.
 - Open **Settings** to change defaults and activity thresholds. If the new duration exceeds elapsed time, the current countdown adjusts immediately. Otherwise it keeps running on its existing schedule until the next session or an explicit reset.
+- Choose **System**, **Light**, or **Dark** under **Settings → Appearance** and select **Save changes**. System follows your computer’s appearance and is the default.
 - **Pause** freezes the countdown. **Resume** continues it. **Reset** restores the full configured duration and preserves a pause. **Skip work** and **Skip break** start the opposite session immediately.
 - During a break or pause, sustained computer use can trigger a reminder. Choose **Continue the break** or **Stay paused** to dismiss it. Another full period of activity is required before it repeats.
 - After a scheduled break, confirm your return to start work. If activity signals are unavailable, the question appears as soon as the break ends. Use **Resume work** if you return to reading without touching the keyboard or mouse.

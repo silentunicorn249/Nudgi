@@ -12,7 +12,17 @@ use serde::{Deserialize, Serialize};
 #[serde(default)]
 struct Saved {
     settings: Settings,
+    appearance: Appearance,
     startup_attempted: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+enum Appearance {
+    #[default]
+    System,
+    Light,
+    Dark,
 }
 
 #[derive(Clone, Serialize)]
@@ -20,6 +30,7 @@ struct Saved {
 pub struct Status {
     #[serde(flatten)]
     timer: Snapshot,
+    appearance: Appearance,
     prompt_id: u64,
     revision: u64,
     startup_issue: Option<String>,
@@ -36,6 +47,7 @@ pub struct SettingsPatch {
     before_break_extension_minutes: Option<u16>,
     during_break_extension_minutes: Option<u16>,
     autostart: Option<bool>,
+    appearance: Option<Appearance>,
 }
 
 pub struct Changes {
@@ -72,13 +84,14 @@ impl DesktopState {
         let engine = Engine::new(saved.settings, 0);
         let mut state = Self {
             path,
-            saved,
             status: Status {
                 timer: engine.snapshot(0),
+                appearance: saved.appearance,
                 prompt_id: 0,
                 revision: 0,
                 startup_issue: None,
             },
+            saved,
             engine,
             clock_started_at: pomodoro_platform::elapsed_seconds(),
             locked: false,
@@ -199,18 +212,22 @@ impl DesktopState {
             autostart: patch.autostart.unwrap_or(previous.autostart),
         }
         .validate()?;
-        if settings == previous {
+        let appearance = patch.appearance.unwrap_or(self.saved.appearance);
+        if settings == previous && appearance == self.saved.appearance {
             return Ok(self.status.clone());
         }
         let mut next = self.saved.clone();
         next.settings = settings;
+        next.appearance = appearance;
         let update_startup = previous.autostart != settings.autostart && self.startup_registration;
         next.startup_attempted |= update_startup;
         save(&self.path, &next).map_err(|error| format!("Could not save settings: {error}"))?;
         self.saved = next;
         let now = self.now();
-        self.tick_at(now);
-        self.engine.update_settings(settings, now)?;
+        if settings != previous {
+            self.tick_at(now);
+            self.engine.update_settings(settings, now)?;
+        }
         if update_startup {
             self.startup_issue = set_startup(settings.autostart);
         }
@@ -248,12 +265,14 @@ impl DesktopState {
         let prompt_id = self.engine.prompt_id();
         if self.status.prompt_id == prompt_id
             && self.status.timer == timer
+            && self.status.appearance == self.saved.appearance
             && self.status.startup_issue == self.startup_issue
         {
             return false;
         }
         self.status.prompt_id = prompt_id;
         self.status.timer = timer;
+        self.status.appearance = self.saved.appearance;
         self.status.startup_issue = self.startup_issue.clone();
         self.status.revision += 1;
         true
@@ -274,7 +293,7 @@ impl DesktopState {
             self.startup_issue = match pomodoro_platform::autostart_enabled() {
                 Ok(true) => None,
                 Ok(false) => {
-                    Some("Sign-in launch is disabled. You can open Smart Pomodoro manually.".into())
+                    Some("Sign-in launch is disabled. You can open Nudgi manually.".into())
                 }
                 Err(error) => Some(format!("Could not check sign-in launch: {error}")),
             };
@@ -323,6 +342,39 @@ mod tests {
             }
         );
         assert_eq!(state.status().timer.prompt, None);
+        assert_eq!(state.status().appearance, Appearance::System);
+    }
+
+    #[test]
+    fn appearance_persists_and_is_broadcast_without_changing_the_paused_timer() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        let paused = state.control(Control::Pause, 0, None).unwrap();
+        state.take_changes().unwrap();
+
+        let patch = serde_json::from_str(r#"{"appearance":"dark"}"#).unwrap();
+        let committed = state.save_settings(patch).unwrap();
+        assert_eq!(committed.timer, paused.timer);
+        assert_eq!(committed.appearance, Appearance::Dark);
+        let changes = state.take_changes().unwrap();
+        assert_eq!(changes.chimes, 0);
+        let payload = serde_json::to_value(changes.status).unwrap();
+        assert_eq!(payload["appearance"], "dark");
+
+        let mut reloaded = DesktopState::load(directory.path().into(), false).unwrap();
+        assert_eq!(reloaded.status().appearance, Appearance::Dark);
+        let patch = serde_json::from_str(r#"{"appearance":"system"}"#).unwrap();
+        assert_eq!(
+            reloaded.save_settings(patch).unwrap().appearance,
+            Appearance::System
+        );
+        assert_eq!(
+            DesktopState::load(directory.path().into(), false)
+                .unwrap()
+                .status()
+                .appearance,
+            Appearance::System
+        );
     }
 
     #[test]
@@ -369,11 +421,12 @@ mod tests {
         state.path = directory.path().join("occupied");
         fs::create_dir(&state.path).unwrap();
         fs::write(state.path.join("content"), "existing").unwrap();
-        let valid = serde_json::from_str(r#"{"workMinutes":45}"#).unwrap();
+        let valid = serde_json::from_str(r#"{"workMinutes":45,"appearance":"dark"}"#).unwrap();
         assert!(state.save_settings(valid).is_err());
         assert_eq!(fs::read(&expected).unwrap(), contents);
         assert_eq!(state.saved.settings, committed.timer.settings);
         assert_eq!(state.status().timer.settings, committed.timer.settings);
+        assert_eq!(state.status().appearance, committed.appearance);
     }
 
     #[test]

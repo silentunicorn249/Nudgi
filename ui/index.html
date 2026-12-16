@@ -3,15 +3,14 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f3f5f0">
-    <title>Smart Pomodoro</title>
+    <title>Nudgi</title>
   </head>
   <body>
     <div id="app" class="app" hidden>
       <header class="window-header" id="main-header">
         <div class="window-heading">
           <span class="app-icon" aria-hidden="true"></span>
-          <h1>Smart Pomodoro</h1>
+          <h1>Nudgi</h1>
         </div>
         <div class="window-controls" id="window-controls" hidden>
           <button class="window-button window-minimize" id="window-minimize" type="button" aria-label="Minimize" title="Minimize"></button>
@@ -34,9 +33,9 @@
           </div>
           <p class="timer-hint" id="timer-hint" hidden>Minutes or m:ss · Enter to save · Esc to cancel</p>
           <div class="timer-actions" id="timer-actions" role="group" aria-label="Timer controls" hidden>
+            <button class="button button-timer" id="reset" type="button">Reset</button>
             <button class="button button-timer button-timer-primary" id="resume-work" type="button" hidden>Resume work</button>
             <button class="button button-timer button-timer-primary" id="pause-resume" type="button">Pause</button>
-            <button class="button button-timer" id="reset" type="button">Reset</button>
             <button class="button button-timer" id="skip" type="button">Skip work</button>
           </div>
           <p class="message error" id="timer-error" role="alert" hidden></p>
@@ -50,10 +49,19 @@
 
         <details class="settings">
           <summary class="settings-header">
+            <span class="settings-icon" aria-hidden="true">⚙︎</span>
             <h2 id="settings-title">Settings</h2>
           </summary>
           <form id="settings" class="settings-form" aria-labelledby="settings-title">
             <fieldset id="settings-fields" disabled>
+              <label class="appearance field">
+                <span>Appearance</span>
+                <select id="appearance">
+                  <option value="system">System</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </label>
               <fieldset class="settings-group">
                 <legend>Session durations</legend>
                 <div class="duration-fields">
@@ -138,13 +146,17 @@
       <header class="window-header">
         <div class="window-heading">
           <span class="app-icon" aria-hidden="true"></span>
-          <h1>Smart Pomodoro</h1>
+          <h1>Nudgi</h1>
         </div>
       </header>
       <main id="reminder-content"></main>
     </div>
     <template id="prompt-template">
       <section class="prompt-card" hidden>
+        <span class="break-illustration" aria-hidden="true">
+          <span class="break-cup"></span>
+          <span class="break-steam"></span>
+        </span>
         <h2 class="prompt-title"></h2>
         <p class="prompt-body"></p>
         <div class="prompt-actions"></div>

@@ -3,10 +3,11 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { connectClock } from "./clock";
 import { element, errorText, message } from "./dom";
-import { describePrompt, type PromptAction, type Settings, type Status, type TimerAction } from "./model";
+import { describePrompt, type Appearance, type PromptAction, type Settings, type Status, type TimerAction } from "./model";
 import "./style.css";
 
 type NumericSetting = Exclude<keyof Settings, "autostart">;
+type SettingsPatch = Partial<Settings & { appearance: Appearance }>;
 
 const app = element("app");
 const activityError = element("activity-error");
@@ -26,6 +27,8 @@ const autostartInput = element<HTMLInputElement>("autostart");
 const saveButton = element<HTMLButtonElement>("save");
 const saveMessage = element("save-message");
 const startupIssue = element("startup-issue");
+const appearanceInput = element<HTMLSelectElement>("appearance");
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
 const reminderWindow = element("reminder-window");
 const desktopWindow = isTauri() ? getCurrentWindow() : null;
@@ -50,10 +53,21 @@ app.hidden = isReminder;
 reminderWindow.hidden = !isReminder;
 
 let status: Status | null = null;
-let confirmedSettings: Settings | null = null;
 let saving = false;
 let acting = false;
 let renderedPromptId: number | null = null;
+
+function applyAppearance() {
+  const preference = status?.appearance ?? "system";
+  const theme = preference === "system"
+    ? (systemDark.matches ? "dark" : "light")
+    : preference;
+  const root = document.documentElement;
+  if (root.dataset.theme !== theme) root.dataset.theme = theme;
+}
+
+systemDark.addEventListener("change", applyAppearance);
+applyAppearance();
 
 function connectWindowControls() {
   const nativeWindow = desktopWindow;
@@ -86,7 +100,7 @@ function connectWindowControls() {
   controls.hidden = false;
 }
 
-function applySettings(settings: Settings, draft: Partial<Settings> = {}) {
+function applySettings({ settings, appearance }: Status, draft: SettingsPatch = {}) {
   for (const key of numericSettings) {
     if (key in draft) continue;
     const input = settingsInputs[key];
@@ -94,25 +108,29 @@ function applySettings(settings: Settings, draft: Partial<Settings> = {}) {
     if (input.value !== value) input.value = value;
   }
   if (!("autostart" in draft)) autostartInput.checked = settings.autostart;
+  if (!("appearance" in draft)) appearanceInput.value = appearance;
 }
 
-function settingsChanges(): Partial<Settings> {
-  if (!confirmedSettings) return {};
+function settingsChanges(): SettingsPatch {
+  if (!status) return {};
 
-  const changes: Partial<Settings> = {};
+  const { settings, appearance } = status;
+  const changes: SettingsPatch = {};
   for (const key of numericSettings) {
     const value = settingsInputs[key].valueAsNumber;
-    if (value !== confirmedSettings[key]) changes[key] = value;
+    if (value !== settings[key]) changes[key] = value;
   }
-  if (autostartInput.checked !== confirmedSettings.autostart) changes.autostart = autostartInput.checked;
+  if (autostartInput.checked !== settings.autostart) changes.autostart = autostartInput.checked;
+  const selected = appearanceInput.value as Appearance;
+  if (selected !== appearance) changes.appearance = selected;
   return changes;
 }
 
 function refreshSaveButton() {
   const hasChanges = Object.keys(settingsChanges()).length > 0;
-  saveButton.disabled = !confirmedSettings || saving || !hasChanges;
+  saveButton.disabled = !status || saving || !hasChanges;
   saveButton.textContent = saving ? "Saving…" : "Save changes";
-  settingsFields.disabled = saving || !confirmedSettings;
+  settingsFields.disabled = saving || !status;
 }
 
 function renderPrompt(next: Status) {
@@ -125,6 +143,7 @@ function renderPrompt(next: Status) {
 
   if (next.promptId !== renderedPromptId) {
     renderedPromptId = next.promptId;
+    promptCard.dataset.prompt = next.prompt ?? "";
     promptTitle.textContent = copy.title;
     message(promptError, null);
     const buttons = copy.choices.map((choice, index) => {
@@ -153,13 +172,13 @@ function renderPrompt(next: Status) {
 function receiveStatus(next: Status) {
   if (status && status.revision > next.revision) return;
 
+  const draft = isReminder ? {} : settingsChanges();
   status = next;
+  applyAppearance();
   renderPrompt(next);
   if (isReminder) return;
 
-  const draft = settingsChanges();
-  confirmedSettings = next.settings;
-  applySettings(next.settings, draft);
+  applySettings(next, draft);
   const previousStartupIssue = startupIssue.hidden ? null : startupIssue.textContent;
   if (next.startupIssue !== previousStartupIssue) message(startupIssue, next.startupIssue);
   clock?.update(next, acting);
@@ -210,7 +229,7 @@ async function saveSettings(event: SubmitEvent) {
   refreshSaveButton();
   try {
     receiveStatus(await invoke<Status>("save_settings", { settings }));
-    if (confirmedSettings) applySettings(confirmedSettings);
+    if (status) applySettings(status);
     message(saveMessage, "Settings saved.");
   } catch (error) {
     message(saveMessage, errorText(error), true);
@@ -228,7 +247,7 @@ settingsForm.addEventListener("input", () => {
 
 async function connect() {
   if (!desktopWindow) {
-    message(activityError, "Open Smart Pomodoro in the desktop app to connect the timer.", true);
+    message(activityError, "Open Nudgi in the desktop app to connect the timer.", true);
     return;
   }
 

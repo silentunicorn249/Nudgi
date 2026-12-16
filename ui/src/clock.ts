@@ -47,6 +47,7 @@ export function connectClock(control: (action: TimerAction, timerId: number, sec
     const fraction = Math.min(1, Math.max(0, remaining / status.durationSeconds));
     dial.style.setProperty("--remaining", `${fraction * 360}deg`);
     dial.dataset.phase = status.phase;
+    dial.toggleAttribute("data-paused", status.paused);
     dial.toggleAttribute("data-dragging", Boolean(drag));
     dial.toggleAttribute("data-editable", canEdit());
     countdown.disabled = status.locked || status.awaitingReturn;
@@ -212,6 +213,7 @@ export function connectClock(control: (action: TimerAction, timerId: number, sec
     pauseResume.hidden = next.awaitingReturn;
     pauseResume.disabled = next.locked || next.secondsRemaining === 0;
     pauseResume.textContent = next.paused ? "Resume" : "Pause";
+    pauseResume.toggleAttribute("data-paused", next.paused);
     reset.disabled = next.locked;
     skip.disabled = next.locked;
     skip.hidden = next.awaitingReturn;
