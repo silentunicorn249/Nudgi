@@ -68,3 +68,7 @@ Run `npm run tauri build` on the target OS to create its installer or app bundle
 Nudgi uses Tauri and TypeScript for the desktop interface and Rust for the timer, settings, and platform integrations. Windows desktop behavior was tested with WebView2. The Rust backend was type-checked for Apple Silicon, and the native app still needs verification on a Mac. See the [implementation and verification notes](IMPLEMENTATION_PLAN.md).
 
 [Product requirements](REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md)
+
+## License
+
+Nudgi is released under the [MIT License](LICENSE).
