@@ -22,7 +22,7 @@ npm run tauri dev
 
 Close the main window to keep reminders running in the background. Open it again from the tray or menu bar. Choose **Quit** there to stop the app.
 
-The development build leaves OS startup settings alone. The packaged app attempts to enable launch at sign-in on first use. If device policy prevents startup, launch the app manually.
+On Windows, the debug app opens without a separate Command Prompt window. The development build leaves OS startup settings alone. The packaged app attempts to enable launch at sign-in on first use. If device policy prevents startup, launch the app manually.
 
 ## Build and check
 
