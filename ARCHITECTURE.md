@@ -43,4 +43,3 @@ The runtime identifies a new work reminder by its prompt ID. Scheduled break com
 ## Related documents
 
 - [Product requirements](REQUIREMENTS.md)
-- [Desktop stack comparison and native API research](https://chatgpt.com/space/page_f00c4d11cc4081918fea8ba59929069a)

@@ -1,14 +1,15 @@
 use std::sync::{mpsc, Mutex};
 
+use pomodoro_core::Prompt;
 use pomodoro_runtime::Changes;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, WebviewWindow,
+    AppHandle, Emitter, LogicalSize, Manager, WebviewWindow,
 };
 
 #[derive(Default)]
-struct ReminderVisible(Mutex<bool>);
+struct VisibleReminder(Mutex<Option<Prompt>>);
 
 struct ChimePlayer(mpsc::Sender<()>);
 
@@ -17,7 +18,7 @@ pub fn install_tray(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png"))?;
-    app.manage(ReminderVisible::default());
+    app.manage(VisibleReminder::default());
     let (play, chimes) = mpsc::channel();
     app.manage(ChimePlayer(play));
     std::thread::spawn(move || {
@@ -64,18 +65,13 @@ pub fn open_main(app: &AppHandle) {
 pub fn present(app: &AppHandle, changes: Changes) {
     let _ = app.emit("timer-state", changes.status);
     if let Some(window) = app.get_webview_window("reminder") {
-        let state = app.state::<ReminderVisible>();
-        let mut shown = state.0.lock().expect("visible reminder");
-        let should_show = changes.prompt.is_some();
-        if *shown != should_show {
-            let result = if should_show {
-                show_quietly(&window)
-            } else {
-                hide_reminder(&window)
-            };
+        let state = app.state::<VisibleReminder>();
+        let mut visible = state.0.lock().expect("visible reminder");
+        if *visible != changes.prompt {
+            let result = update_reminder_window(&window, *visible, changes.prompt);
             match result {
-                Ok(()) => *shown = should_show,
-                Err(error) => eprintln!("Cannot change reminder visibility: {error}"),
+                Ok(()) => *visible = changes.prompt,
+                Err(error) => eprintln!("Cannot update reminder window: {error}"),
             }
         }
     }
@@ -88,6 +84,28 @@ pub fn present(app: &AppHandle, changes: Changes) {
             }
         }
     }
+}
+
+fn update_reminder_window(
+    window: &WebviewWindow,
+    visible: Option<Prompt>,
+    next: Option<Prompt>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let Some(prompt) = next else {
+        return hide_reminder(window);
+    };
+    let height = match prompt {
+        Prompt::BreakComplete => 148.0,
+        Prompt::Away => 192.0,
+        Prompt::ResumePaused => 208.0,
+        Prompt::BreakActivity => 236.0,
+        Prompt::TakeBreak => 248.0,
+    };
+    window.set_size(LogicalSize::new(400.0, height))?;
+    if visible.is_none() {
+        show_quietly(window)?;
+    }
+    Ok(())
 }
 
 fn show_quietly(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {

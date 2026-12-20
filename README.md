@@ -1,46 +1,44 @@
 <p align="center">
-  <img src="src-tauri/icons/icon.png" width="96" height="96" alt="Nudgi app icon">
+  <img src="src-tauri/icons/icon.png" width="80" height="80" alt="">
 </p>
 
 <h1 align="center">Nudgi</h1>
 
 <p align="center">
-  <strong>A Pomodoro timer you don’t have to remember to start.</strong><br>
-  Runs in the Windows system tray or macOS menu bar.
+  <strong>A Pomodoro timer that asks before counting quiet time as a break.</strong><br>
+  Windows system tray · macOS menu bar · MIT license
 </p>
 
 <p align="center">
-  <a href="#how-it-works">How it works</a> ·
   <a href="#run-from-source">Run from source</a> ·
-  <a href="#contributing">Contributing</a>
+  <a href="#timer-controls">Timer controls</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/timer-light.png" width="46%" alt="Nudgi in Light mode, showing the focus countdown and timer controls">
-  <img src="docs/screenshots/timer-dark.png" width="46%" alt="Nudgi in Dark mode, showing the focus countdown and timer controls">
+  <img src="docs/screenshots/demo.gif" width="640" alt="Nudgi starts automatically. Set the timer to 15 minutes. After 10 quiet minutes, choosing I was away starts a fresh 25 minutes. I was working leaves 5 minutes. Start a break, then resume when ready.">
 </p>
 
-## How it works
+## Reading or taking a break?
 
-1. **Open Nudgi.** Your focus countdown starts automatically. Close the window to keep reminders running in the background.
-2. **Take a break when you’re ready.** After 25 minutes by default, Nudgi chimes and offers a 5-minute break. Select **Start break** or give yourself more time.
-3. **Pick up where you left off.** Nudgi chimes when a scheduled break ends and asks before starting your next focus session. If you return quietly to read, select **Resume work**.
+You have 15 minutes left in a focus session. You spend 10 minutes reading documentation without touching the keyboard or mouse. To your computer, that looks just like stepping away to make coffee.
 
-<p align="center">
-  <img src="docs/screenshots/break-reminder.png" width="360" alt="Time for a break reminder with Start break and In 5 minutes buttons">
-</p>
+Nudgi asks **“Were you away?”** when you return. If the timer runs out first, the question appears quietly.
 
-Nudgi uses keyboard and mouse activity timing when the OS makes it available. It can ask whether you were away after a long idle stretch or offer to resume when it detects sustained activity during a break or pause.
+| Your answer | What happens |
+| --- | --- |
+| **I was working** | Reading counts toward your focus session. You have 5 minutes left. |
+| **I was away** | The gap counts as a break. You start a fresh 25-minute session. |
 
-## Make it yours
+The default threshold is 10 minutes. You can change it in Settings.
 
-- **Adjust the current timer** by clicking the time and typing minutes or a value like `2:30`. Press Enter to apply it or Escape to cancel. You can also drag the ring.
-- **Pause, resume, reset, or skip** with the controls beneath the dial. Reset restores your configured duration and preserves a pause. Skipping starts the other session immediately.
-- **Set your defaults** in Settings. Change work and break lengths, extension lengths, activity thresholds, and launch at sign-in. Choose **System**, **Light**, or **Dark** under Appearance. System follows your computer’s theme.
+**Privacy.** Nudgi asks the operating system how long it has been since the last input. It doesn’t record what you type or track which apps you use. If idle timing is unavailable, the timer uses elapsed time.
 
 ## Run from source
 
-Install Node.js 22.12 or later, Rust, and the [Tauri prerequisites for your OS](https://v2.tauri.app/start/prerequisites/).
+Windows desktop behavior has been tested with WebView2. The Rust backend has been type-checked for Apple Silicon. The full macOS app still needs testing on a Mac.
+
+Install Node.js 22.12 or later, Rust and the [Tauri prerequisites for your OS](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
 git clone https://github.com/silentunicorn249/Nudgi.git
@@ -49,26 +47,29 @@ npm ci
 npm run tauri dev
 ```
 
-Reopen Nudgi from the tray or menu bar if you close the window. Choose **Quit** there to stop the app. Launch at sign-in is available in packaged builds where OS policy permits it.
+The countdown starts on launch. Close the window to keep the timer running in the background. Reopen it from the system tray or menu bar, or choose **Quit** there to stop it.
+
+To create an installer or app bundle, run `npm run tauri build` on the target OS. Packaged builds support launch at sign-in where OS policy permits it.
+
+## Timer controls
+
+<p align="center">
+  <img src="docs/screenshots/timer-light.png" width="46%" alt="Light mode with a focus countdown and timer controls">
+  <img src="docs/screenshots/timer-dark.png" width="46%" alt="Dark mode with a focus countdown and timer controls">
+</p>
+
+- **Adjust the time** by dragging the ring or clicking the countdown. Type minutes or a value like `2:30`. Press Enter to apply or Escape to cancel.
+- **Pause, resume, reset or skip** with the controls beneath the dial. Reset preserves a pause. Skip starts the other session immediately.
+- **Set your defaults** in Settings. Change work and break lengths, extensions, activity thresholds and appearance. Choose System to follow your computer’s theme.
+
+<p align="center">
+  <img src="docs/screenshots/break-reminder.png" width="360" alt="Break reminder offering Start break or In 5 minutes">
+</p>
+
+After 25 minutes by default, Nudgi chimes and offers a 5-minute break. You can start it or ask for more time. When the break ends, Nudgi chimes and waits for confirmation before starting work again. Choose **Resume work** if you return to read quietly.
 
 ## Contributing
 
-Bug reports and pull requests are welcome. For desktop issues, include your OS version, the steps to reproduce the issue, and what you expected to happen when you file a report in [GitHub Issues](https://github.com/silentunicorn249/Nudgi/issues).
+A particularly useful first contribution is a [macOS smoke test](CONTRIBUTING.md#desktop-smoke-test). Bug reports and pull requests are welcome.
 
-Run the Rust and frontend checks before opening a pull request.
-
-```sh
-cargo test --workspace
-npm test
-npm run build
-```
-
-Run `npm run tauri build` on the target OS to create its installer or app bundle.
-
-Nudgi uses Tauri and TypeScript for the desktop interface and Rust for the timer, settings, and platform integrations. Windows desktop behavior was tested with WebView2. The Rust backend was type-checked for Apple Silicon, and the native app still needs verification on a Mac. See the [implementation and verification notes](IMPLEMENTATION_PLAN.md).
-
-[Product requirements](REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md)
-
-## License
-
-Nudgi is released under the [MIT License](LICENSE).
+[Contributor guide](CONTRIBUTING.md) · [Requirements](REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md) · [Verification notes](IMPLEMENTATION_PLAN.md) · [MIT License](LICENSE)

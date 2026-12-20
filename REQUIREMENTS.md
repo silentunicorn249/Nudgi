@@ -7,7 +7,9 @@ Nudgi is the product name for the Smart Pomodoro project. It automatically track
 ### Appearance
 
 - Use the Nudgi wordmark and apricot dot in both windows. Center the countdown inside the ring. Place the primary Pause or Resume button below it, with Reset and Skip on either side during a timed session.
-- Use forest green on warm ivory in Light mode and mint on deep evergreen in Dark mode. Use clay or peach for the break reminder action and keep the same layout and labels across themes.
+- Use forest green on warm ivory in Light mode and peach on deep evergreen in Dark mode for primary buttons and the Focus ring. For extra work after choosing **In 5 minutes**, use soft mauve in Light and warm gold in Dark. Use blue for Break in Light and soft rose in Dark. Tint the track and label to match each phase, with a deeper mauve for legibility. Keep the countdown neutral.
+- Use an apricot dial marker in Light mode and mint in Dark mode for all phases.
+- Show a green cup in Light mode and a terracotta cup in Dark mode. Give the cup one brief wiggle when the break reminder appears, respecting the system’s reduced motion preference. Use a compact reminder window for short prompts and allow more height for illustrations or extra actions.
 - Offer **System**, **Light**, and **Dark** under **Settings → Appearance**. Default to System for new and existing settings files without a preference. Apply a saved choice to both windows and keep it across launches. In System mode, follow appearance changes from the OS while the app is running.
 
 ### Startup and background operation
@@ -70,7 +72,7 @@ Nudgi is the product name for the Smart Pomodoro project. It automatically track
 
 ## TBD enhancements
 
-None. The five enhancements approved on 16 December 2026 are implemented. See the [enhancement brief](https://chatgpt.com/space/page_c76f060a81f08191b13bbcbcdf161e44) and [implementation and verification notes](IMPLEMENTATION_PLAN.md).
+None. The five enhancements approved on 16 December 2026 are implemented. See the [implementation and verification notes](IMPLEMENTATION_PLAN.md).
 
 ## Deferred beyond the first release
 
@@ -88,5 +90,3 @@ An app switch alone cannot establish that a break occurred.
 ## Supporting documents
 
 - [Architecture decisions](ARCHITECTURE.md)
-- [Original behavior plan](https://chatgpt.com/space/page_0c2f9d3c34648191961a9cff0e314f92) documents the earlier flow. Use this file for the current work and break rules.
-- [Desktop stack comparison and native API research](https://chatgpt.com/space/page_f00c4d11cc4081918fea8ba59929069a)

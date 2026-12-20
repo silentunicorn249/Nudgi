@@ -13,11 +13,15 @@
   --accent: #145c3f;
   --accent-hover: #0c4931;
   --on-accent: #ffffff;
-  --break: #a44c35;
-  --break-hover: #883c29;
-  --on-break: #ffffff;
   --nudge: #f28c58;
-  --dial-track: #e4ede2;
+  --dial-marker: var(--nudge);
+  --marker-outline: #19382a;
+  --dial-break: #266894;
+  --dial-extension: #a4759c;
+  --dial-extension-label: #865779;
+  --track-tint: 14%;
+  --cup: var(--accent);
+  --cup-rim: #19382a;
   --surface: #fffdf7;
   --hover: #e4ede2;
   --error: #8d291e;
@@ -32,15 +36,18 @@
   --text-muted: #b8cbbf;
   --outline: #465b50;
   --field-outline: #738b7e;
-  --accent: #86d6ac;
-  --accent-hover: #a4e6c3;
+  --accent: #f3a583;
+  --accent-hover: #ffbb9b;
   --on-accent: #15231e;
-  --break: #f3a583;
-  --break-hover: #ffbc9e;
-  --on-break: #15231e;
-  --dial-track: #354a40;
+  --dial-marker: #79e2b3;
+  --dial-break: #f39ab5;
+  --dial-extension: #ecd475;
+  --dial-extension-label: var(--dial-extension);
+  --track-tint: 22%;
+  --cup: #c9785e;
+  --cup-rim: #743e30;
   --surface: #1d2f27;
-  --hover: #2a4036;
+  --hover: #3d322c;
   --error: #ffc3b5;
   --error-surface: #492c27;
   --warning: #f4ca9a;
@@ -233,15 +240,22 @@ button, select, input[type="checkbox"] {
   aspect-ratio: 1;
   padding: 5px;
   border-radius: 50%;
-  background: conic-gradient(var(--dial-accent) var(--remaining), var(--dial-track) var(--remaining));
+  background: conic-gradient(var(--dial-accent) var(--remaining), var(--outline) var(--remaining));
   touch-action: none;
+}
+
+@supports (color: color-mix(in srgb, black, white)) {
+  .timer-dial {
+    --dial-track: color-mix(in srgb, var(--dial-accent) var(--track-tint), var(--app-background));
+    background: conic-gradient(var(--dial-accent) var(--remaining), var(--dial-track) var(--remaining));
+  }
 }
 
 .timer-dial[data-editable]::after {
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 8.5px, var(--nudge) 4px, var(--dial-accent) 4px 5px, var(--app-background) 5px 7px, transparent 7.5px);
+  background: radial-gradient(circle at 50% 8.5px, var(--dial-marker) 4.5px, var(--marker-outline) 5px 5.5px, var(--app-background) 6px 7.5px, transparent 8px);
   transform: rotate(var(--remaining));
   pointer-events: none;
   content: "";
@@ -256,12 +270,18 @@ button, select, input[type="checkbox"] {
   user-select: none;
 }
 
-.timer-dial:is([data-phase="break"], [data-phase="snoozed"]) {
-  --dial-accent: var(--break);
+.timer-dial[data-phase="break"] {
+  --dial-accent: var(--dial-break);
+}
+
+.timer-dial[data-phase="snoozed"] {
+  --dial-accent: var(--dial-extension);
+  --dial-label: var(--dial-extension-label);
 }
 
 .timer-dial[data-paused] {
   --dial-accent: var(--text-muted);
+  --dial-label: var(--text-muted);
 }
 
 .timer-face {
@@ -277,7 +297,7 @@ button, select, input[type="checkbox"] {
 .timer-label {
   align-self: end;
   margin-bottom: 6px;
-  color: var(--text-muted);
+  color: var(--dial-label, var(--dial-accent));
   font-size: 15px;
   font-weight: 600;
 }
@@ -292,9 +312,9 @@ button, select, input[type="checkbox"] {
   background: transparent;
   font-size: 62px;
   line-height: 1.2;
-  font-weight: 650;
+  font-weight: 630;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.015em;
 }
 
 .countdown[data-hours],
@@ -372,10 +392,6 @@ button, select, input[type="checkbox"] {
 
 .activity[data-mode="idle"] .activity-dot {
   background: var(--accent);
-}
-
-.activity[data-mode="clock"] .activity-dot {
-  background: var(--break);
 }
 
 .button {
@@ -681,15 +697,6 @@ fieldset {
   grid-column: 1 / -1;
 }
 
-.prompt-card[data-prompt="takeBreak"] .button-primary {
-  color: var(--on-break);
-  background: var(--break);
-}
-
-.prompt-card[data-prompt="takeBreak"] .button-primary:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--break-hover);
-}
-
 .reminder-window {
   display: flex;
   flex-direction: column;
@@ -736,18 +743,18 @@ fieldset {
 .reminder-window [data-prompt="takeBreak"] .break-illustration {
   position: relative;
   display: block;
-  width: 58px;
-  height: 52px;
+  width: 68px;
+  height: 60px;
   margin: 0 auto 12px;
-  color: #c9785e;
+  color: var(--cup);
 }
 
 .break-cup {
   position: absolute;
   bottom: 0;
-  left: 8px;
-  width: 36px;
-  height: 25px;
+  left: 9px;
+  width: 42px;
+  height: 29px;
   border-radius: 50% 50% 45% 45% / 17% 17% 80% 80%;
   background: currentColor;
 }
@@ -757,26 +764,39 @@ fieldset {
   inset: 1px 3px auto;
   height: 5px;
   border-radius: 50%;
-  background: #743e30;
+  background: var(--cup-rim);
   content: "";
 }
 
 .break-cup::after {
   position: absolute;
-  top: 5px;
-  right: -10px;
-  width: 12px;
-  height: 11px;
+  top: 6px;
+  right: -12px;
+  width: 14px;
+  height: 13px;
   border: 3px solid currentColor;
   border-radius: 5px 7px 10px 5px;
   transform: rotate(-15deg);
   content: "";
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .reminder-window [data-prompt="takeBreak"] .break-cup {
+    transform-origin: 50% 80%;
+    animation: cup-wiggle 540ms ease-in-out;
+  }
+}
+
+@keyframes cup-wiggle {
+  25% { transform: rotate(-6deg); }
+  55% { transform: rotate(5deg); }
+  80% { transform: rotate(-2deg); }
+}
+
 .break-steam {
   position: absolute;
   top: 3px;
-  left: 23px;
+  left: 27px;
   width: 7px;
   height: 20px;
   color: var(--text-muted);
@@ -786,7 +806,7 @@ fieldset {
 .break-steam::after {
   position: absolute;
   width: 7px;
-  height: 12px;
+  height: 14px;
   border-radius: 50%;
   transform: rotate(25deg);
   content: "";
@@ -798,17 +818,17 @@ fieldset {
 }
 
 .break-steam::after {
-  top: 9px;
+  top: 11px;
   left: -3px;
   border-left: 2px solid currentColor;
 }
 
 .break-illustration::after {
   position: absolute;
-  top: 10px;
-  right: 15px;
-  width: 7px;
-  height: 7px;
+  top: 12px;
+  right: 17px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--nudge);
   content: "";
