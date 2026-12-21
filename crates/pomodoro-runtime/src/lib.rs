@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(default)]
 struct Saved {
+    floating: Floating,
     settings: Settings,
     appearance: Appearance,
     startup_attempted: bool,
@@ -53,6 +54,20 @@ pub struct SettingsPatch {
     autostart: Option<bool>,
     appearance: Option<Appearance>,
     shortcuts: Option<shortcuts::Patch>,
+}
+
+#[derive(Clone, Default, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct Floating {
+    pub visible: bool,
+    pub anchor: Option<Anchor>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Anchor {
+    pub display: String,
+    pub right: i32,
+    pub bottom: i32,
 }
 
 pub struct Changes {
@@ -112,6 +127,21 @@ impl DesktopState {
         state.check_startup();
         state.update_status(state.now());
         Ok(state)
+    }
+
+    pub fn floating(&self) -> Floating {
+        self.saved.floating.clone()
+    }
+
+    pub fn save_floating(&mut self, floating: Floating) -> io::Result<()> {
+        if self.saved.floating == floating {
+            return Ok(());
+        }
+        let mut next = self.saved.clone();
+        next.floating = floating;
+        save(&self.path, &next)?;
+        self.saved = next;
+        Ok(())
     }
 
     pub fn status(&self) -> &Status {
@@ -337,6 +367,30 @@ fn save(path: &Path, settings: &Saved) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn floating_state_survives_restart_and_settings_edits() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        let floating = Floating {
+            visible: true,
+            anchor: Some(Anchor {
+                display: "screen".into(),
+                right: 8,
+                bottom: 25,
+            }),
+        };
+        state.save_floating(floating.clone()).unwrap();
+        state
+            .save_settings(serde_json::from_str(r#"{"workMinutes":30}"#).unwrap())
+            .unwrap();
+        assert_eq!(
+            DesktopState::load(directory.path().into(), false)
+                .unwrap()
+                .floating(),
+            floating
+        );
+    }
 
     #[test]
     fn shortcut_patches_are_atomic_and_persist() {

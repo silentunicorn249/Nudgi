@@ -15,6 +15,10 @@ A report from a Mac is especially welcome. Include the macOS version and whether
 3. Choose **Start break**. Set the break countdown to `0:05`. Listen for one chime at expiry and confirm that the timer waits for your return.
 4. Choose **Resume work**, check that a fresh interval starts, then quit from the tray or menu bar.
 
+## Floating timer checks
+
+Use the tray toggle to show the dial. Click to pause and resume, drag without pausing, then restart and check visibility and position. Disconnect and reconnect a second display while the timer is visible. Check both themes against a busy background. Trigger a reminder, hide and restore it, then hide again. Only the last delay should count. Expect a silent return and a visible dial after answering.
+
 ## Change the code
 
 | Area | Start here |

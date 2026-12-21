@@ -18,6 +18,12 @@ Evaluate existing maintained crates and OS bindings before adding platform code.
 
 The runtime maps semantic commands to existing controls and prompt answers. Shortcut settings are separate from timer durations. Merge changed bindings into a copy of the saved preferences, validate the complete set, and atomically save before publishing a revision. Empty bindings mean disabled. Older settings inherit defaults. The original Pause binding also answers Resume so the desktop registers it once.
 
+## Floating timer lifecycle
+
+The existing reminder webview alternates between a 164 logical pixel dial and the reminder card. Both dials use the same phase, countdown, theme and progress calculation. A pointer move of five pixels begins a native drag and suppresses the click. The tray toggle provides access when the keyboard binding is disabled.
+
+The desktop tracks the current question ID and one monotonic return deadline. Hiding a question leaves its answer and chime state untouched. Check the deadline from the existing desktop observer even if the countdown is frozen. Persist dial visibility and monitor-relative right and bottom offsets only when they change. While visible, compare work areas and stable positions once per second. Clamp the window inside the available area without overwriting the saved anchor during monitor changes.
+
 ## Desktop windows
 
 The main window and reminder view use a custom draggable header. The main window alone can call the minimize and hide APIs. The reminder keeps its existing non-activating presentation. Limiting these permissions to the UI host keeps layout and window behavior independent of the Rust timer and activity detection.

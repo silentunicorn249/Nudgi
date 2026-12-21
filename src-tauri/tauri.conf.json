@@ -24,7 +24,10 @@
       },
       {
         "label": "reminder",
-        "title": "Nudgi reminder",
+        "title": "Nudgi timer",
+        "transparent": true,
+        "shadow": false,
+        "acceptFirstMouse": true,
         "width": 400,
         "height": 270,
         "decorations": false,

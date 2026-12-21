@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { connectMini } from "./mini";
 import { connectClock } from "./clock";
 import { element, errorText, message } from "./dom";
 import { describePrompt, type Appearance, type PromptAction, type Settings, type Status, type TimerAction } from "./model";
@@ -33,6 +34,10 @@ const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const reminderWindow = element("reminder-window");
 const desktopWindow = isTauri() ? getCurrentWindow() : null;
 const isReminder = desktopWindow?.label === "reminder";
+const updateMini = isReminder ? connectMini(
+  () => void desktopWindow.startDragging().catch(error => message(activityError, errorText(error), true)),
+  () => { if (status && !status.prompt) void controlTimer(status.paused ? "resume" : "pause", status.timerId); },
+) : null;
 const promptMount = element(isReminder ? "reminder-content" : "main-reminder");
 const clock = isReminder ? null : connectClock((action, timerId, seconds) => {
   void controlTimer(action, timerId, seconds);
@@ -176,6 +181,7 @@ function receiveStatus(next: Status) {
   status = next;
   applyAppearance();
   renderPrompt(next);
+  updateMini?.(next, acting);
   if (isReminder) return;
 
   applySettings(next, draft);

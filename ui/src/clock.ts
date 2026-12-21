@@ -2,6 +2,13 @@ import { element, message } from "./dom";
 import { formatTime, moveAlongRing, parseTime, ringPosition, secondsAlongRing, startAlongRing } from "./duration";
 import { timerLabel, type Status, type TimerAction } from "./model";
 
+export function paintDial(dial: HTMLElement, status: Status, remaining: number) {
+  const fraction = Math.min(1, Math.max(0, remaining / status.durationSeconds));
+  dial.style.setProperty("--remaining", `${fraction * 360}deg`);
+  dial.dataset.phase = status.phase;
+  dial.toggleAttribute("data-paused", status.paused);
+}
+
 interface Drag {
   timerId: number;
   pointerId: number;
@@ -44,10 +51,7 @@ export function connectClock(control: (action: TimerAction, timerId: number, sec
     if (!status) return;
 
     const remaining = drag ? secondsAlongRing(drag.fraction, drag.duration) : status.secondsRemaining;
-    const fraction = Math.min(1, Math.max(0, remaining / status.durationSeconds));
-    dial.style.setProperty("--remaining", `${fraction * 360}deg`);
-    dial.dataset.phase = status.phase;
-    dial.toggleAttribute("data-paused", status.paused);
+    paintDial(dial, status, remaining);
     dial.toggleAttribute("data-dragging", Boolean(drag));
     dial.toggleAttribute("data-editable", canEdit());
     countdown.disabled = status.locked || status.awaitingReturn;

@@ -1,6 +1,8 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
 mod desktop;
+mod floating;
+mod visibility;
 
 use std::{
     sync::{mpsc, Mutex},
@@ -67,6 +69,9 @@ fn schedule_update(app: &AppHandle) {
             .take_changes();
         if let Some(changes) = changes {
             desktop::present(&handle, changes);
+        } else {
+            let status = handle.state::<State>().lock().unwrap().status().clone();
+            floating::refresh(&handle, &status);
         }
     });
 }
@@ -84,7 +89,7 @@ fn observe(app: AppHandle, events: mpsc::Receiver<pomodoro_platform::Event>) {
         }
         let changed = state.tick();
         drop(state);
-        if changed {
+        if changed || floating::needs_refresh(&app) {
             schedule_update(&app);
         }
         if matches!(event, Err(mpsc::RecvTimeoutError::Disconnected)) {
@@ -133,6 +138,7 @@ fn main() {
                 return Ok(());
             }
             app.manage(Mutex::new(state));
+            floating::install(app.handle());
             desktop::install_tray(app.handle())?;
             if !background {
                 desktop::open_main(app.handle());

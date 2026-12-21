@@ -1,24 +1,27 @@
-use std::sync::{mpsc, Mutex};
+use std::sync::mpsc;
 
-use pomodoro_core::Prompt;
 use pomodoro_runtime::Changes;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, LogicalSize, Manager, WebviewWindow,
+    AppHandle, Emitter, Manager, WebviewWindow,
 };
-
-#[derive(Default)]
-struct VisibleReminder(Mutex<Option<Prompt>>);
 
 struct ChimePlayer(mpsc::Sender<()>);
 
 pub fn install_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Nudgi", true, None::<&str>)?;
+    let toggle = MenuItem::with_id(
+        app,
+        "toggle",
+        "Show or hide floating timer",
+        true,
+        None::<&str>,
+    )?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &toggle, &quit])?;
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png"))?;
-    app.manage(VisibleReminder::default());
+
     let (play, chimes) = mpsc::channel();
     app.manage(ChimePlayer(play));
     std::thread::spawn(move || {
@@ -33,6 +36,7 @@ pub fn install_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => open_main(app),
+            "toggle" => crate::floating::toggle(app),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -63,18 +67,8 @@ pub fn open_main(app: &AppHandle) {
 }
 
 pub fn present(app: &AppHandle, changes: Changes) {
+    crate::floating::refresh(app, &changes.status);
     let _ = app.emit("timer-state", changes.status);
-    if let Some(window) = app.get_webview_window("reminder") {
-        let state = app.state::<VisibleReminder>();
-        let mut visible = state.0.lock().expect("visible reminder");
-        if *visible != changes.prompt {
-            let result = update_reminder_window(&window, *visible, changes.prompt);
-            match result {
-                Ok(()) => *visible = changes.prompt,
-                Err(error) => eprintln!("Cannot update reminder window: {error}"),
-            }
-        }
-    }
     if changes.chimes > 0 {
         let player = app.state::<ChimePlayer>();
         for _ in 0..changes.chimes {
@@ -86,44 +80,7 @@ pub fn present(app: &AppHandle, changes: Changes) {
     }
 }
 
-fn update_reminder_window(
-    window: &WebviewWindow,
-    visible: Option<Prompt>,
-    next: Option<Prompt>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let Some(prompt) = next else {
-        return hide_reminder(window);
-    };
-    let height = match prompt {
-        Prompt::BreakComplete => 148.0,
-        Prompt::Away => 192.0,
-        Prompt::ResumePaused => 208.0,
-        Prompt::BreakActivity => 236.0,
-        Prompt::TakeBreak => 248.0,
-    };
-    window.set_size(LogicalSize::new(400.0, height))?;
-    if visible.is_none() {
-        show_quietly(window)?;
-    }
-    Ok(())
-}
-
-fn show_quietly(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
-    use tauri::PhysicalPosition;
-
-    if let Some(monitor) = prompt_monitor(window) {
-        let area = monitor.work_area();
-        let size = window.outer_size()?;
-        let margin = (20.0 * monitor.scale_factor()) as i32;
-        let x =
-            area.position.x + (area.size.width.saturating_sub(size.width) as i32 - margin).max(0);
-        let y = area.position.y + margin;
-        window.set_position(PhysicalPosition::new(x, y))?;
-    }
-    show_without_activation(window)
-}
-
-fn prompt_monitor(window: &WebviewWindow) -> Option<tauri::Monitor> {
+pub(crate) fn prompt_monitor(window: &WebviewWindow) -> Option<tauri::Monitor> {
     let cursor = window.cursor_position().ok();
     cursor
         .and_then(|point| window.monitor_from_point(point.x, point.y).ok().flatten())
@@ -131,13 +88,15 @@ fn prompt_monitor(window: &WebviewWindow) -> Option<tauri::Monitor> {
 }
 
 #[cfg(windows)]
-fn show_without_activation(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn show_without_activation(
+    window: &WebviewWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
     use windows_sys::Win32::UI::WindowsAndMessaging::{HWND_TOPMOST, SWP_SHOWWINDOW};
     set_reminder_position(window, HWND_TOPMOST, SWP_SHOWWINDOW)
 }
 
 #[cfg(windows)]
-fn hide_reminder(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn hide_reminder(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
     use windows_sys::Win32::UI::WindowsAndMessaging::{SWP_HIDEWINDOW, SWP_NOZORDER};
 
     // Use the same native path as showing. Tao tracks visibility for its own API calls.
@@ -172,7 +131,9 @@ fn set_reminder_position(
 }
 
 #[cfg(target_os = "macos")]
-fn show_without_activation(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn show_without_activation(
+    window: &WebviewWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
     use objc2_app_kit::NSWindow;
 
     let native = window.ns_window()?.cast::<NSWindow>();
@@ -184,7 +145,7 @@ fn show_without_activation(window: &WebviewWindow) -> Result<(), Box<dyn std::er
 }
 
 #[cfg(target_os = "macos")]
-fn hide_reminder(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn hide_reminder(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
     use objc2_app_kit::NSWindow;
 
     let native = window.ns_window()?.cast::<NSWindow>();
@@ -196,12 +157,14 @@ fn hide_reminder(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-fn show_without_activation(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn show_without_activation(
+    window: &WebviewWindow,
+) -> Result<(), Box<dyn std::error::Error>> {
     Ok(window.show()?)
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-fn hide_reminder(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn hide_reminder(window: &WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
     Ok(window.hide()?)
 }
 

@@ -848,3 +848,37 @@ fieldset {
     width: min(240px, 100%);
   }
 }
+
+/* Only the circular face is tinted. Keep the track out of its center. */
+:root.mini-mode, .mini-mode body {
+  background: transparent;
+  min-width: 0;
+  overflow: hidden;
+}
+#mini {
+  width: 100vmin;
+  height: 100vmin;
+  color: var(--text);
+  border: 0;
+  padding: 4px;
+  cursor: pointer;
+  user-select: none;
+  --ring: conic-gradient(var(--dial-accent) var(--remaining), var(--dial-track, var(--outline)) var(--remaining));
+  background: transparent;
+}
+#mini::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ring);
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), black calc(100% - 3.5px));
+}
+#mini .timer-face {
+  background: color-mix(in srgb, var(--app-background) 75%, transparent);
+}
+#mini .timer-label { font-size: 12px; margin-bottom: 2px; }
+#mini .countdown { font-size: 37px; min-height: 0; }
+#mini .countdown[data-hours] { font-size: 26px; }
+#mini .countdown:hover { background: transparent; border-color: transparent; }
+#mini:focus-visible { outline-offset: -7px; }
