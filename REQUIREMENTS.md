@@ -54,7 +54,7 @@ Nudgi is the product name for the Smart Pomodoro project. It automatically track
 ### Timer controls and duration edits
 
 - **Work and break controls.** Support pause, resume, reset and skip for both phases.
-  - **Reset** restores the full duration in Settings for the current phase, even after a one-time clock edit. With default settings, Reset restores 25 minutes during work and 5 minutes during a break. If the timer was paused, it stays paused at the restored duration until the user selects **Resume**.
+  - **Reset** restores the full duration in Settings for the current phase, even after a one-time clock edit. With default settings, Reset restores 25 minutes during work and 5 minutes during a break. During either work extension, Reset restores the configured duration for that extension and keeps the timer in extra work. If the timer was paused, it stays paused at the restored duration until the user selects **Resume**.
   - **Skip work** ends the current work session and immediately starts a full break using the configured duration. Skip the “Time for a break” reminder. Start monitoring activity as soon as the break begins.
   - **Skip break** confirms the user is back. End the break and immediately start a full work session using the configured duration. Dismiss any pending break activity prompt and skip “Are you back?”
   - **Pause** freezes the remaining work or break time. Keep activity detection running where available. Count only activity since the pause began. After one minute of continuous activity by default, offer to resume the paused timer. Use the same configurable activity threshold and allowance for short gaps as break detection. Leave an unanswered reminder visible quietly. Activity alone never restarts the countdown.

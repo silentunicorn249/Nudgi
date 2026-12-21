@@ -465,6 +465,37 @@ fn the_two_configured_extensions_grant_their_own_durations() {
 }
 
 #[test]
+fn reset_restores_each_extension_and_preserves_pause_state() {
+    let mut timer = Engine::new(
+        Settings {
+            before_break_extension_minutes: 2,
+            during_break_extension_minutes: 3,
+            ..Settings::default()
+        },
+        0,
+    );
+    assert!(timer.act(Action::Snooze, 1500));
+    timer.control(Control::Reset, None, 1510).unwrap();
+    let running = timer.snapshot(1511);
+    assert_eq!(running.phase, Phase::Snoozed);
+    assert_eq!(running.duration_seconds, 120);
+    assert_eq!(running.seconds_remaining, 119);
+
+    timer.control(Control::Skip, None, 1520).unwrap();
+    for now in [1520, 1540, 1560, 1580] {
+        timer.observe(now, Some(0), false);
+    }
+    assert!(timer.act(Action::ExtendWork, 1580));
+    timer.control(Control::Pause, None, 1590).unwrap();
+    timer.control(Control::Reset, None, 1600).unwrap();
+    let paused = timer.snapshot(1610);
+    assert_eq!(paused.phase, Phase::Snoozed);
+    assert!(paused.paused);
+    assert_eq!(paused.duration_seconds, 180);
+    assert_eq!(paused.seconds_remaining, 180);
+}
+
+#[test]
 fn pause_freezes_the_clock_and_repeats_only_after_new_activity() {
     let mut timer = engine();
     timer.observe(90, Some(0), false);

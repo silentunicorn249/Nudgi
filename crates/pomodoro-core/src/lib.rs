@@ -301,12 +301,7 @@ impl Engine {
                 return Ok(());
             }
             Control::Reset => {
-                let session = if self.session == Session::Break {
-                    Session::Break
-                } else {
-                    Session::Work
-                };
-                self.begin(session, now, now, self.clock.paused());
+                self.begin(self.session, now, now, self.clock.paused());
                 return Ok(());
             }
             Control::Skip => {
