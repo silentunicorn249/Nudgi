@@ -1,3 +1,5 @@
+pub mod shortcuts;
+use shortcuts::Preferences;
 use std::{
     fs,
     io::{self, Write},
@@ -14,6 +16,7 @@ struct Saved {
     settings: Settings,
     appearance: Appearance,
     startup_attempted: bool,
+    shortcuts: Preferences,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
@@ -29,9 +32,10 @@ enum Appearance {
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     #[serde(flatten)]
-    timer: Snapshot,
+    pub timer: Snapshot,
+    pub shortcuts: Preferences,
     appearance: Appearance,
-    prompt_id: u64,
+    pub prompt_id: u64,
     revision: u64,
     startup_issue: Option<String>,
 }
@@ -48,6 +52,7 @@ pub struct SettingsPatch {
     during_break_extension_minutes: Option<u16>,
     autostart: Option<bool>,
     appearance: Option<Appearance>,
+    shortcuts: Option<shortcuts::Patch>,
 }
 
 pub struct Changes {
@@ -81,12 +86,14 @@ impl DesktopState {
             Err(error) => return Err(error),
         };
         saved.settings.validate().map_err(io::Error::other)?;
+        saved.shortcuts.validate().map_err(io::Error::other)?;
         let engine = Engine::new(saved.settings, 0);
         let mut state = Self {
             path,
             status: Status {
                 timer: engine.snapshot(0),
                 appearance: saved.appearance,
+                shortcuts: saved.shortcuts.clone(),
                 prompt_id: 0,
                 revision: 0,
                 startup_issue: None,
@@ -213,10 +220,16 @@ impl DesktopState {
         }
         .validate()?;
         let appearance = patch.appearance.unwrap_or(self.saved.appearance);
-        if settings == previous && appearance == self.saved.appearance {
+        let mut next = self.saved.clone();
+        if let Some(patch) = patch.shortcuts {
+            next.shortcuts.apply(patch)?;
+        }
+        if settings == previous
+            && appearance == self.saved.appearance
+            && next.shortcuts == self.saved.shortcuts
+        {
             return Ok(self.status.clone());
         }
-        let mut next = self.saved.clone();
         next.settings = settings;
         next.appearance = appearance;
         let update_startup = previous.autostart != settings.autostart && self.startup_registration;
@@ -265,6 +278,7 @@ impl DesktopState {
         let prompt_id = self.engine.prompt_id();
         if self.status.prompt_id == prompt_id
             && self.status.timer == timer
+            && self.status.shortcuts == self.saved.shortcuts
             && self.status.appearance == self.saved.appearance
             && self.status.startup_issue == self.startup_issue
         {
@@ -272,6 +286,7 @@ impl DesktopState {
         }
         self.status.prompt_id = prompt_id;
         self.status.timer = timer;
+        self.status.shortcuts.clone_from(&self.saved.shortcuts);
         self.status.appearance = self.saved.appearance;
         self.status.startup_issue = self.startup_issue.clone();
         self.status.revision += 1;
@@ -324,6 +339,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn shortcut_patches_are_atomic_and_persist() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        assert_eq!(state.status().shortcuts.bindings.len(), 13);
+        let patch = |json| serde_json::from_str(json).unwrap();
+        let changes = patch(
+            r#"{"shortcuts":{
+            "delayMinutes":3,"showHints":false,"bindings":{"pause":"Alt+Q","hide":""}
+        }}"#,
+        );
+        let saved = state.save_settings(changes).unwrap();
+        assert_eq!(
+            saved.shortcuts.bindings[&shortcuts::Command::Pause],
+            "Alt+Q"
+        );
+        for invalid in [
+            r#"{"shortcuts":{"bindings":{"skip":"Alt+Q"}}}"#,
+            r#"{"shortcuts":{"delayMinutes":0}}"#,
+            r#"{"shortcuts":{"bindings":{"skip":"A"}}}"#,
+        ] {
+            assert!(state.save_settings(patch(invalid)).is_err());
+        }
+        assert_eq!(
+            DesktopState::load(directory.path().into(), false)
+                .unwrap()
+                .status()
+                .shortcuts,
+            saved.shortcuts
+        );
+    }
+    #[test]
     fn older_settings_load_without_a_startup_prompt() {
         let directory = tempfile::tempdir().unwrap();
         fs::write(
@@ -343,6 +389,7 @@ mod tests {
         );
         assert_eq!(state.status().timer.prompt, None);
         assert_eq!(state.status().appearance, Appearance::System);
+        assert_eq!(state.status().shortcuts, Preferences::default());
     }
 
     #[test]

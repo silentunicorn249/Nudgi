@@ -18,7 +18,7 @@ Nudgi is the product name for the Smart Pomodoro project. It automatically track
 - Enable silent launch at sign-in by default where permitted. Let the user disable it in settings.
 - Begin the work countdown automatically when the app launches, whether at sign-in or when opened manually.
 - Closing the main window hides it and keeps the timer and reminders running. Quit from the Windows system tray or macOS menu bar stops the app until its next launch.
-- Both windows have draggable title bars that span the full window width, independent of the content padding. The resizable main window shows only **Minimize** and **Close**. The Close button reaches the top-right corner on Windows and the top-left corner on macOS. The reminder stays above ordinary windows with no window controls.
+- The main window and the floating window in reminder mode have draggable title bars that span the full window width, independent of the content padding. The resizable main window shows only **Minimize** and **Close**. The Close button reaches the top-right corner on Windows and the top-left corner on macOS. The reminder stays above ordinary windows with no window controls.
 - Hide the main window’s scrollbar without reserving space for it. Keep Settings scrollable by wheel, trackpad and keyboard. Opening or closing Settings keeps the timer centered and the header and cards at the same horizontal positions.
 
 ### Work and break timing
@@ -49,7 +49,7 @@ Nudgi is the product name for the Smart Pomodoro project. It automatically track
   2. If activity detection is unavailable, show “Are you back?” immediately when the break ends.
   3. Otherwise, show it on the first detected activity after the break.
 
-  Leave the prompt visible quietly until answered. Start a fresh work interval only after confirmation. If the user answers **No**, ask again after the configured period of continuous work (one minute by default). Time spent away does not trigger a repeat question. Keep **Resume work** available for silent reading or when activity detection is unavailable.
+  Leave the prompt visible quietly until answered unless temporarily hidden with the shortcut. Start a fresh work interval only after confirmation. If the user answers **No**, ask again after the configured period of continuous work (one minute by default). Time spent away does not trigger a repeat question. Keep **Resume work** available for silent reading or when activity detection is unavailable.
 
 ### Timer controls and duration edits
 
@@ -69,6 +69,14 @@ Nudgi is the product name for the Smart Pomodoro project. It automatically track
   - **Examples.** After 10 minutes of work, changing the work duration from 25 to 40 minutes leaves 30 minutes. After 2 minutes of rest, changing the break from 5 to 3 minutes leaves 1 minute and the ring shows one third remaining.
   - **Deferred change example.** After 10 minutes of a 25-minute work session, saving a 2-minute default leaves 15 minutes on the clock and 15/25 of the ring. The next work session starts at 2:00.
 - **Chimes and reminders.** Play one chime each time a new “Time for a break” reminder appears, including after either work extension. Keep the existing soft chime at scheduled break completion, even when the return question waits for input. Showing the same reminder in both windows or leaving it unanswered must not repeat the chime. Manual skips, activity questions and pause reminders are silent. Leave keyboard focus in the current app.
+
+## Desktop shortcuts and floating timer
+
+- Enable the five global shortcuts on first launch on Windows and macOS. Use Control + Shift on both platforms. T toggles the floating window, P pauses or resumes, S skips, R resets, and H hides the main window. Keep the tray or menu bar available. Apply timer commands to work, either extension and breaks, including paused timers. Match the main controls at zero. Pause is unavailable, Skip can start a break after work or an extension, and only Reset among these three controls applies while waiting for the user to return after a break.
+- Enable additional keys only for answers offered in a visible window. B starts a break, E grants the extension for the current question, C continues a break, W starts or resumes work, A answers “I was away”, I answers “I was working”, N answers “No” and K keeps the timer paused. P also resumes a paused timer. If only the main window shows the reminder, focus it and perform the selected answer in one press.
+- Let users change or disable individual bindings. Warn about unavailable keys in Settings only. Keep other keys working. Show the current available keys beside reminder actions by default in both windows. A Settings switch hides the hints without disabling the keys.
+- Share one always-on-top floating window between the mini timer and the existing reminder. Show the main dial with a 75% opaque face, solid text and ring, transparent surroundings and no header in timer mode. Click to pause or resume. Drag to reposition. Start at the bottom right and remember position and visibility across launches. If the monitor disappears, temporarily use the active monitor and restore the saved position upon reconnection.
+- A new reminder reveals the window and replaces the dial. Return to a visible dial after the answer. T temporarily hides the unanswered reminder. A second press reveals it early. Every hide restarts the configurable delay (1 minute by default). Return silently if still pending. An answer cancels the return and a replacement question appears immediately.
 
 ## TBD enhancements
 

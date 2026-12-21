@@ -14,9 +14,13 @@ The backend exposes its state and reminder events using Rust types. The UI host 
 
 Evaluate existing maintained crates and OS bindings before adding platform code. Prefer integrations that work independently of Tauri. If a native capability has no practical independent route and Tauri provides one, isolate its use at the host boundary and record the reason and replacement options here.
 
+## Keyboard commands
+
+The runtime maps semantic commands to existing controls and prompt answers. Shortcut settings are separate from timer durations. Merge changed bindings into a copy of the saved preferences, validate the complete set, and atomically save before publishing a revision. Empty bindings mean disabled. Older settings inherit defaults. The original Pause binding also answers Resume so the desktop registers it once.
+
 ## Desktop windows
 
-Both windows use a custom draggable header. The main window alone can call the minimize and hide APIs. The reminder keeps its existing non-activating presentation. Limiting these permissions to the UI host keeps layout and window behavior independent of the Rust timer and activity detection.
+The main window and reminder view use a custom draggable header. The main window alone can call the minimize and hide APIs. The reminder keeps its existing non-activating presentation. Limiting these permissions to the UI host keeps layout and window behavior independent of the Rust timer and activity detection.
 
 ## Timer state and activity
 
