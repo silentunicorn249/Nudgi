@@ -11,6 +11,7 @@ pomodoro-core = { path = "../crates/pomodoro-core" }
 pomodoro-platform = { path = "../crates/pomodoro-platform" }
 pomodoro-runtime = { path = "../crates/pomodoro-runtime" }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]

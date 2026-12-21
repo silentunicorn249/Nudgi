@@ -18,6 +18,8 @@ Evaluate existing maintained crates and OS bindings before adding platform code.
 
 The runtime maps semantic commands to existing controls and prompt answers. Shortcut settings are separate from timer durations. Merge changed bindings into a copy of the saved preferences, validate the complete set, and atomically save before publishing a revision. Empty bindings mean disabled. Older settings inherit defaults. The original Pause binding also answers Resume so the desktop registers it once.
 
+Tauri owns native registrations through the global shortcut plugin. This keeps platform event loops in the desktop host. The runtime remains independent of Tauri and maps commands to the current timer or prompt ID. Register on press and ignore release events. Reconcile only changed combinations, releasing old keys before a swap. Track rejected combinations separately so the remaining bindings work. Global controls remain registered while the app runs. Extra bindings follow the choices offered in the visible floating window or an open, unminimized main window. When only the main window shows a question, a successful answer brings it forward.
+
 ## Floating timer lifecycle
 
 The existing reminder webview alternates between a 164 logical pixel dial and the reminder card. Both dials use the same phase, countdown, theme and progress calculation. A pointer move of five pixels begins a native drag and suppresses the click. The tray toggle provides access when the keyboard binding is disabled.

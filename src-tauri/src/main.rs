@@ -2,6 +2,7 @@
 
 mod desktop;
 mod floating;
+mod keys;
 mod visibility;
 
 use std::{
@@ -72,6 +73,7 @@ fn schedule_update(app: &AppHandle) {
         } else {
             let status = handle.state::<State>().lock().unwrap().status().clone();
             floating::refresh(&handle, &status);
+            keys::sync(&handle, &status);
         }
     });
 }
@@ -89,7 +91,7 @@ fn observe(app: AppHandle, events: mpsc::Receiver<pomodoro_platform::Event>) {
         }
         let changed = state.tick();
         drop(state);
-        if changed || floating::needs_refresh(&app) {
+        if changed || keys::changed() || floating::needs_refresh(&app) {
             schedule_update(&app);
         }
         if matches!(event, Err(mpsc::RecvTimeoutError::Disconnected)) {
@@ -106,11 +108,14 @@ fn main() {
                 desktop::open_main(app);
             }
         }))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .manage(Mutex::new(keys::Registry::default()))
         .invoke_handler(tauri::generate_handler![
             status,
             act,
             control_timer,
-            save_settings
+            save_settings,
+            keys::unavailable_shortcuts
         ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
@@ -147,10 +152,20 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() == "main"
+                && matches!(
+                    event,
+                    tauri::WindowEvent::Focused(_) | tauri::WindowEvent::Resized(_)
+                )
+                && window.try_state::<State>().is_some()
+            {
+                keys::WINDOWS_CHANGED.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 if window.label() == "main" {
                     let _ = window.hide();
+                    keys::WINDOWS_CHANGED.store(true, std::sync::atomic::Ordering::Relaxed);
                 }
             }
         })

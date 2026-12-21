@@ -36,7 +36,10 @@ pub fn install_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(cfg!(target_os = "macos"))
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => open_main(app),
-            "toggle" => crate::floating::toggle(app),
+            "toggle" => {
+                crate::floating::toggle(app);
+                crate::schedule_update(app);
+            }
             "quit" => app.exit(0),
             _ => {}
         })
@@ -68,6 +71,7 @@ pub fn open_main(app: &AppHandle) {
 
 pub fn present(app: &AppHandle, changes: Changes) {
     crate::floating::refresh(app, &changes.status);
+    crate::keys::sync(app, &changes.status);
     let _ = app.emit("timer-state", changes.status);
     if changes.chimes > 0 {
         let player = app.state::<ChimePlayer>();

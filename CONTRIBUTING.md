@@ -19,6 +19,10 @@ A report from a Mac is especially welcome. Include the macOS version and whether
 
 Use the tray toggle to show the dial. Click to pause and resume, drag without pausing, then restart and check visibility and position. Disconnect and reconnect a second display while the timer is visible. Check both themes against a busy background. Trigger a reminder, hide and restore it, then hide again. Only the last delay should count. Expect a silent return and a visible dial after answering.
 
+## Keyboard checks
+
+With another application focused, use Control + Shift with T, P, S, R and H. Try held keys and verify one action per press. Exercise E before and during a break. Confirm other applications regain reminder keys after answering or hiding both views. Leave the main window open behind another app and hide the floating reminder. The corresponding answer key should bring the main window forward and act once.
+
 ## Change the code
 
 | Area | Start here |
