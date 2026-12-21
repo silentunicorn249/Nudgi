@@ -10,7 +10,7 @@ Nudgi is the product name for the Smart Pomodoro project. It automatically track
 - Use forest green on warm ivory in Light mode and peach on deep evergreen in Dark mode for primary buttons and the Focus ring. For extra work after choosing **In 5 minutes**, use soft mauve in Light and warm gold in Dark. Use blue for Break in Light and soft rose in Dark. Tint the track and label to match each phase, with a deeper mauve for legibility. Keep the countdown neutral.
 - Use an apricot dial marker in Light mode and mint in Dark mode for all phases.
 - Show a green cup in Light mode and a terracotta cup in Dark mode. Give the cup one brief wiggle when the break reminder appears, respecting the system’s reduced motion preference. Use a compact reminder window for short prompts and allow more height for illustrations or extra actions.
-- Offer **System**, **Light**, and **Dark** under **Settings → Appearance**. Default to System for new and existing settings files without a preference. Apply a saved choice to both windows and keep it across launches. In System mode, follow appearance changes from the OS while the app is running.
+- Toggle Light and Dark from the top right of the main window. Shift-click the toggle to restore System. Default to System for new and existing settings files without a preference. Apply a saved choice to all three windows and keep it across launches. In System mode, follow appearance changes from the OS while the app is running.
 
 ### Startup and background operation
 
@@ -18,8 +18,8 @@ Nudgi is the product name for the Smart Pomodoro project. It automatically track
 - Enable silent launch at sign-in by default where permitted. Let the user disable it in settings.
 - Begin the work countdown automatically when the app launches, whether at sign-in or when opened manually.
 - Closing the main window hides it and keeps the timer and reminders running. Quit from the Windows system tray or macOS menu bar stops the app until its next launch.
-- The main window and the floating window in reminder mode have draggable title bars that span the full window width, independent of the content padding. The resizable main window shows only **Minimize** and **Close**. The Close button reaches the top-right corner on Windows and the top-left corner on macOS. The reminder stays above ordinary windows with no window controls.
-- Hide the main window’s scrollbar without reserving space for it. Keep Settings scrollable by wheel, trackpad and keyboard. Opening or closing Settings keeps the timer centered and the header and cards at the same horizontal positions.
+- The main window and the floating window in reminder mode have draggable title bars that span the full window width, independent of the content padding. The resizable main window uses **Minimize** and **Close** as its window controls. The Close button reaches the top-right corner on Windows and the top-left corner on macOS. The reminder stays above ordinary windows with no window controls.
+- Hide the main window’s scrollbar without reserving space for it. Omit the closing reminder note. Open Settings in a separate resizable window. Use a sidebar to switch between **Timings** and **Keyboard mapping**. Keep edits across panels and save both together.
 
 ### Work and break timing
 

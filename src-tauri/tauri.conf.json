@@ -23,6 +23,17 @@
         "visible": false
       },
       {
+        "label": "settings",
+        "title": "Nudgi Settings",
+        "width": 730,
+        "height": 700,
+        "minWidth": 620,
+        "minHeight": 440,
+        "center": true,
+        "visible": false,
+        "focus": false
+      },
+      {
         "label": "reminder",
         "title": "Nudgi timer",
         "transparent": true,

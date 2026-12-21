@@ -12,6 +12,7 @@ after(() => vite.close());
 
 const { formatTime, moveAlongRing, parseTime, ringPosition, secondsAlongRing, startAlongRing } = await vite.ssrLoadModule("/src/duration.ts");
 const { shortcutChanges, shortcutHint, displayKeys, names } = await vite.ssrLoadModule("/src/shortcuts.ts");
+const { effectiveTheme, nextTheme } = await vite.ssrLoadModule("/src/preferences.ts");
 const { dialClicks } = await vite.ssrLoadModule("/src/mini.ts");
 const { describePrompt, timerLabel } = await vite.ssrLoadModule("/src/model.ts");
 
@@ -112,4 +113,13 @@ test("double-click opens the main window without toggling the timer", async () =
   await new Promise(resolve => setTimeout(resolve, 10));
   assert.deepEqual(actions, ["open", "open", "toggle"]);
   assert.equal(names.hide, "Show or hide main window");
+});
+
+test("theme toggle follows the displayed color and supports returning to System", () => {
+  assert.equal(nextTheme("system", true, false), "light");
+  assert.equal(nextTheme("system", false, false), "dark");
+  assert.equal(nextTheme("light", true, false), "dark");
+  assert.equal(nextTheme("dark", false, true), "system");
+  assert.equal(effectiveTheme("dark", false), "dark");
+  assert.equal(effectiveTheme("system", false), "light");
 });

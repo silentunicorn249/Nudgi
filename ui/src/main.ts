@@ -3,14 +3,15 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { connectShortcutSettings } from "./shortcutSettings";
 import { shortcutHint, displayKeys, type Command, type ShortcutPatch } from "./shortcuts";
+import { connectPanels, effectiveTheme, nextTheme } from "./preferences";
 import { connectMini } from "./mini";
 import { connectClock } from "./clock";
 import { element, errorText, message } from "./dom";
-import { describePrompt, type Appearance, type PromptAction, type Settings, type Status, type TimerAction } from "./model";
+import { describePrompt, type PromptAction, type Settings, type Status, type TimerAction } from "./model";
 import "./style.css";
 
 type NumericSetting = Exclude<keyof Settings, "autostart">;
-type SettingsPatch = Partial<Settings & { appearance: Appearance; shortcuts: ShortcutPatch }>;
+type SettingsPatch = Partial<Settings & { shortcuts: ShortcutPatch }>;
 
 const app = element("app");
 const activityError = element("activity-error");
@@ -30,13 +31,18 @@ const autostartInput = element<HTMLInputElement>("autostart");
 const saveButton = element<HTMLButtonElement>("save");
 const saveMessage = element("save-message");
 const startupIssue = element("startup-issue");
-const appearanceInput = element<HTMLSelectElement>("appearance");
+const themeButton = element<HTMLButtonElement>("theme");
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
 const reminderWindow = element("reminder-window");
 const desktopWindow = isTauri() ? getCurrentWindow() : null;
 const isReminder = desktopWindow?.label === "reminder";
-const shortcutSettings = isReminder ? null : connectShortcutSettings();
+const isSettings = desktopWindow?.label === "settings";
+const isMain = !isReminder && !isSettings;
+const preferences = element("preferences");
+preferences.hidden = !isSettings;
+if (isSettings) connectPanels(preferences);
+const shortcutSettings = isSettings ? connectShortcutSettings() : null;
 let issues: Command[] = [];
 const updateMini = isReminder ? connectMini(
   () => void desktopWindow.startDragging().catch(error => message(activityError, errorText(error), true)),
@@ -44,7 +50,7 @@ const updateMini = isReminder ? connectMini(
   () => void invoke("show_main").catch(error => message(activityError, errorText(error), true)),
 ) : null;
 const promptMount = element(isReminder ? "reminder-content" : "main-reminder");
-const clock = isReminder ? null : connectClock((action, timerId, seconds) => {
+const clock = !isMain ? null : connectClock((action, timerId, seconds) => {
   void controlTimer(action, timerId, seconds);
 });
 
@@ -59,7 +65,7 @@ promptTitle.setAttribute("aria-live", "polite");
 promptCard.setAttribute("aria-labelledby", promptTitle.id);
 promptMount.append(promptCard);
 promptMount.hidden = true;
-app.hidden = isReminder;
+app.hidden = !isMain;
 reminderWindow.hidden = !isReminder;
 
 let status: Status | null = null;
@@ -69,9 +75,10 @@ let renderedPromptId: number | null = null;
 
 function applyAppearance() {
   const preference = status?.appearance ?? "system";
-  const theme = preference === "system"
-    ? (systemDark.matches ? "dark" : "light")
-    : preference;
+  const theme = effectiveTheme(preference, systemDark.matches);
+  const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  themeButton.title = label + " · Shift-click to follow the system";
+  themeButton.setAttribute("aria-label", label);
   const root = document.documentElement;
   if (root.dataset.theme !== theme) root.dataset.theme = theme;
 }
@@ -81,7 +88,7 @@ applyAppearance();
 
 function connectWindowControls() {
   const nativeWindow = desktopWindow;
-  if (!nativeWindow) return;
+  if (!nativeWindow || isSettings) return;
 
   const windowError = isReminder ? promptError : activityError;
   function run(action: () => Promise<void>) {
@@ -99,6 +106,19 @@ function connectWindowControls() {
 
   if (isReminder) return;
 
+  element("open-settings").addEventListener("click", () => run(() => invoke("show_settings")));
+  themeButton.addEventListener("click", event => run(async () => {
+    if (!status || themeButton.disabled) return;
+    const appearance = nextTheme(status.appearance, systemDark.matches, event.shiftKey);
+    if (appearance === status.appearance) return;
+    themeButton.disabled = true;
+    message(activityError, null);
+    try {
+      receiveStatus(await invoke<Status>("save_settings", { settings: { appearance } }));
+    } finally {
+      themeButton.disabled = false;
+    }
+  }));
   const controls = element("window-controls");
   const close = element("window-close");
   if (navigator.userAgent.includes("Macintosh")) {
@@ -110,7 +130,7 @@ function connectWindowControls() {
   controls.hidden = false;
 }
 
-function applySettings({ settings, appearance, shortcuts }: Status, draft: SettingsPatch = {}) {
+function applySettings({ settings, shortcuts }: Status, draft: SettingsPatch = {}) {
   shortcutSettings?.apply(shortcuts, draft.shortcuts);
   for (const key of numericSettings) {
     if (key in draft) continue;
@@ -119,13 +139,12 @@ function applySettings({ settings, appearance, shortcuts }: Status, draft: Setti
     if (input.value !== value) input.value = value;
   }
   if (!("autostart" in draft)) autostartInput.checked = settings.autostart;
-  if (!("appearance" in draft)) appearanceInput.value = appearance;
 }
 
 function settingsChanges(): SettingsPatch {
   if (!status) return {};
 
-  const { settings, appearance } = status;
+  const { settings } = status;
   const changes: SettingsPatch = {};
   const shortcuts = shortcutSettings?.changes(status.shortcuts);
   if (shortcuts) changes.shortcuts = shortcuts;
@@ -134,8 +153,6 @@ function settingsChanges(): SettingsPatch {
     if (value !== settings[key]) changes[key] = value;
   }
   if (autostartInput.checked !== settings.autostart) changes.autostart = autostartInput.checked;
-  const selected = appearanceInput.value as Appearance;
-  if (selected !== appearance) changes.appearance = selected;
   return changes;
 }
 
@@ -193,17 +210,20 @@ function renderPrompt(next: Status) {
 function receiveStatus(next: Status) {
   if (status && status.revision > next.revision) return;
 
-  const draft = isReminder ? {} : settingsChanges();
+  const draft = isSettings ? settingsChanges() : {};
+  if (!status && isMain) themeButton.disabled = false;
   status = next;
   applyAppearance();
-  renderPrompt(next);
-  updateMini?.(next, acting);
-  if (isReminder) return;
+  if (!isSettings) {
+    renderPrompt(next);
+    updateMini?.(next, acting);
+    clock?.update(next, acting);
+    return;
+  }
 
   applySettings(next, draft);
   const previousStartupIssue = startupIssue.hidden ? null : startupIssue.textContent;
   if (next.startupIssue !== previousStartupIssue) message(startupIssue, next.startupIssue);
-  clock?.update(next, acting);
   refreshSaveButton();
 }
 
@@ -287,7 +307,7 @@ async function connect() {
     const showIssues = (next: Command[]) => {
       issues = next;
       shortcutSettings?.warnings(next);
-      if (status) renderPrompt(status);
+      if (status && !isSettings) renderPrompt(status);
     };
     const stopIssues = await listen<Command[]>("shortcut-issues", ({ payload }) => showIssues(payload));
     window.addEventListener("pagehide", () => void stopIssues(), { once: true });
@@ -297,7 +317,9 @@ async function connect() {
   } catch (error) {
     if (status) return;
     connectionIssue = true;
-    if (isReminder) {
+    if (isSettings) {
+      message(saveMessage, errorText(error), true);
+    } else if (isReminder) {
       promptMount.hidden = false;
       promptCard.hidden = false;
       promptTitle.textContent = "Timer unavailable";

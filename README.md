@@ -60,7 +60,8 @@ To create an installer or app bundle, run `npm run tauri build` on the target OS
 
 - **Adjust the time** by dragging the ring or clicking the countdown. Type minutes or a value like `2:30`. Press Enter to apply or Escape to cancel.
 - **Pause, resume, reset or skip** with the controls beneath the dial. Reset preserves a pause. Skip starts the other session immediately.
-- **Set your defaults** in Settings. Change work and break lengths, extensions, activity thresholds and appearance. Choose System to follow your computer’s theme.
+- **Set your defaults** in **Settings → Timings**. Change work and break lengths, extensions and activity thresholds. Switch panels in the sidebar and save both together.
+- **Switch themes** with the sun or moon at the top right of the timer. Shift-click it to follow your computer’s theme again.
 
 <p align="center">
   <img src="docs/screenshots/break-reminder.png" width="360" alt="Break reminder offering Start break or In 5 minutes">
@@ -86,7 +87,7 @@ Reminders replace the dial. Use **B** to start a break, **E** to extend work, **
 
 Hide an unanswered reminder with **Control + Shift + T**. It returns silently after one minute by default. Toggle again to see it sooner. If only the main window shows the question, an answer shortcut brings it forward and acts immediately.
 
-**Settings → Keyboard shortcuts** lets you select modifiers and a letter or digit, or choose Disabled. Save changes to apply. Global keys can override other apps, including browser tab shortcuts. If the system rejects a combination, a warning appears beside it in Settings. Under **Reminders**, adjust the delay or hide the shortcut labels.
+**Settings → Keyboard mapping** lets you select modifiers and a letter or digit, or choose Disabled. Save changes to apply. Global keys can override other apps, including browser tab shortcuts. If the system rejects a combination, a warning appears beside it in Settings. Hide shortcut labels here or adjust the reminder delay in **Timings**.
 
 ## Contributing
 

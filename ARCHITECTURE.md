@@ -46,11 +46,11 @@ Both windows consume the same status snapshot. The runtime checks a timer ID for
 
 Settings updates carry changed fields only. The runtime validates and persists the merged settings before updating the engine. A failed save keeps the last confirmed configuration. Earlier settings files use defaults for missing activity thresholds and extension lengths.
 
-The runtime stores the appearance preference alongside timer settings so both windows receive the same committed value in the status snapshot. The timer engine has no appearance setting. Each webview uses the OS colour scheme while the preference is System, and updates its palette when that scheme changes. Light and Dark set the palette explicitly.
+The runtime stores the appearance preference alongside timer settings so all three windows receive the same committed value in the status snapshot. The main window saves appearance independently of the Settings form. A single reusable Settings webview hides on close to preserve drafts. Both sidebar panels share a form and reveal hidden validation errors before focusing a field. The timer engine has no appearance setting. Each webview uses the OS colour scheme while the preference is System, and updates its palette when that scheme changes. Light and Dark set the palette explicitly.
 
 ## Reminder sounds
 
-The runtime identifies a new work reminder by its prompt ID. Scheduled break completion has a separate count because the return question can appear later. The desktop host plays the bundled sound on a single audio thread. Updating two windows, changing an activity question, or restoring a visible prompt after unlock cannot replay a previously handled sound.
+The runtime identifies a new work reminder by its prompt ID. Scheduled break completion has a separate count because the return question can appear later. The desktop host plays the bundled sound on a single audio thread. Updating multiple windows, changing an activity question, or restoring a visible prompt after unlock cannot replay a previously handled sound.
 
 ## Related documents
 

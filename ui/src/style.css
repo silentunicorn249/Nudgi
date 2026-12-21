@@ -95,8 +95,7 @@ button, select, input[type="checkbox"] {
   padding-bottom: 16px;
 }
 
-.app-content,
-.app-footer {
+.app-content {
   max-width: 620px;
   margin-inline: auto;
   padding-inline: 24px;
@@ -446,70 +445,85 @@ button, select, input[type="checkbox"] {
   background: var(--hover);
 }
 
-.settings {
-  border-top: 1px solid var(--outline);
-}
-
-.settings-header {
+/* The timer stays independent of the settings window's scrolling content. */
+.tools {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 4px;
-  cursor: pointer;
-  list-style: none;
+  gap: 2px;
+  margin-inline: 6px;
 }
-
-.settings-header::-webkit-details-marker {
-  display: none;
+.tools button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  border-radius: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
 }
-
-.settings-header::after {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin: -3px 4px 0 auto;
-  border: solid var(--text);
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-  content: "";
+.tools button:hover { background: var(--hover); color: var(--accent); }
+.tools svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
 }
-
-.settings[open] > .settings-header::after {
-  margin-top: 3px;
-  transform: rotate(225deg);
+[data-theme="dark"] .moon, [data-theme="light"] .sun { display: none; }
+.app-content:has(#main-reminder[hidden]) { min-height: calc(100dvh - 68px); align-content: center; }
+.preferences {
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
 }
-
-.settings-form {
-  padding: 0 4px 12px;
+.preferences nav {
+  padding: 22px 12px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--app-background));
+  border-right: 1px solid var(--outline);
 }
-
-.settings h2 {
-  font-size: 14px;
-  font-weight: 660;
-  letter-spacing: -0.015em;
-}
-
-.settings-icon {
-  font: 18px/1 "Segoe UI Symbol", system-ui, sans-serif;
-}
-
-.field.appearance {
+.preferences h1 {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-block: 10px;
-  border-bottom: 1px solid var(--outline);
+  gap: 9px;
+  font-size: 17px;
+  margin: 0 10px 26px;
 }
-
-.appearance select {
-  min-width: 112px;
-  min-height: 36px;
-  padding-inline: 10px;
-  border: 1px solid var(--field-outline);
+.preferences nav button {
+  display: block;
+  width: 100%;
+  margin-bottom: 5px;
+  border: none;
+  padding: 11px 12px;
+  font-weight: 600;
+  text-align: left;
+  font-size: 13px;
   border-radius: 9px;
   color: var(--text);
-  background: var(--surface);
+  background: transparent;
 }
+.preferences nav button:not([aria-current="true"]):hover { background: var(--hover); }
+.preferences nav [aria-current="true"] { background: var(--accent); color: var(--on-accent); }
+.settings-form {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+#settings-fields { min-height: 0; }
+.preferences section {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 22px 26px;
+}
+.preferences h2 { font-size: 22px; margin: 0 0 14px; letter-spacing: -0.03em; }
+.preferences .settings-group + .settings-group { margin-top: 14px; }
+.preferences .settings-actions { margin: 0; border-top: 1px solid var(--outline); padding: 13px 26px; }
+.preferences .settings-actions .message { max-height: 64px; overflow: auto; }
+.preferences .startup { font-size: 13px; margin-top: 10px; }
+.preferences .field { align-content: space-between; }
 
 .button-save {
   min-height: 34px;
@@ -657,13 +671,6 @@ fieldset {
 
 .message.error {
   color: var(--error);
-}
-
-.app-footer {
-  padding-top: 8px;
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.4;
 }
 
 .prompt-title {
@@ -835,8 +842,7 @@ fieldset {
 }
 
 @media (max-width: 340px) {
-  .app-content,
-  .app-footer {
+  .app-content {
     padding-inline: 14px;
   }
 
@@ -883,9 +889,6 @@ fieldset {
 #mini .countdown:hover { background: transparent; border-color: transparent; }
 #mini:focus-visible { outline-offset: -7px; }
 
-.shortcut-settings { margin-top: 14px; border-block-start: 1px solid var(--outline); }
-.shortcut-settings .settings-header { font-weight: 650; }
-.shortcut-settings[open] .settings-header::after { transform: rotate(225deg); }
 .shortcut-settings p, .shortcut-settings h3 {
   font-size: 12px;
   color: var(--text-muted);

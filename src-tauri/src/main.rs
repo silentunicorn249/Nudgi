@@ -17,6 +17,18 @@ use tauri::{AppHandle, Manager};
 type State = Mutex<DesktopState>;
 
 #[tauri::command]
+fn show_settings(app: AppHandle) -> Result<(), String> {
+    let window = app
+        .get_webview_window("settings")
+        .ok_or("Settings window unavailable")?;
+    window
+        .unminimize()
+        .and_then(|_| window.show())
+        .and_then(|_| window.set_focus())
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 fn show_main(app: AppHandle) {
     desktop::open_main(&app);
 }
@@ -117,6 +129,7 @@ fn main() {
         .manage(Mutex::new(keys::Registry::default()))
         .invoke_handler(tauri::generate_handler![
             show_main,
+            show_settings,
             status,
             act,
             control_timer,
@@ -169,7 +182,7 @@ fn main() {
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                if window.label() == "main" {
+                if matches!(window.label(), "main" | "settings") {
                     let _ = window.hide();
                     keys::WINDOWS_CHANGED.store(true, std::sync::atomic::Ordering::Relaxed);
                 }
