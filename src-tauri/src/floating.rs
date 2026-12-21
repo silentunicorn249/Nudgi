@@ -70,6 +70,7 @@ struct WindowState {
     placed: Option<PhysicalPosition<i32>>,
     moved: Option<PhysicalPosition<i32>>,
     last_check: Option<Instant>,
+    hints: bool,
 }
 type Shared = Mutex<WindowState>;
 
@@ -127,7 +128,7 @@ pub fn refresh(app: &AppHandle, status: &Status) {
             .update(status.timer.prompt.map(|_| status.prompt_id), now);
     }
     let view = (!status.timer.locked && state.visibility.visible()).then_some(status.timer.prompt);
-    if let Err(e) = state.render(&window, view) {
+    if let Err(e) = state.render(&window, view, status.shortcuts.show_hints) {
         eprintln!("Cannot present floating timer: {e}");
     }
     let saved = Floating {
@@ -145,8 +146,9 @@ impl WindowState {
         &mut self,
         w: &WebviewWindow,
         view: Option<Option<Prompt>>,
+        hints: bool,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        let changed = self.shown != view;
+        let changed = self.shown != view || (view.flatten().is_some() && self.hints != hints);
         if !changed
             && (view.is_none()
                 || self
@@ -198,6 +200,11 @@ impl WindowState {
             Some(Prompt::BreakActivity) => (400., 236.),
             Some(Prompt::TakeBreak) => (400., 248.),
         };
+        let height = if hints && prompt.is_some() {
+            height + 64.
+        } else {
+            height
+        };
         let size = PhysicalSize::new(
             (width * screen.scale).round() as u32,
             (height * screen.scale).round() as u32,
@@ -213,6 +220,7 @@ impl WindowState {
         }
         self.placed = Some(w.outer_position()?);
         self.shown = view;
+        self.hints = hints;
         self.screens = screens;
         Ok(())
     }

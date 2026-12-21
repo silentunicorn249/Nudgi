@@ -68,6 +68,26 @@ To create an installer or app bundle, run `npm run tauri build` on the target OS
 
 After 25 minutes by default, Nudgi chimes and offers a 5-minute break. You can start it or ask for more time. When the break ends, Nudgi chimes and waits for confirmation before starting work again. Choose **Resume work** if you return to read quietly.
 
+## Keyboard shortcuts and mini timer
+
+Use **Control + Shift** on Windows and macOS with these letters, even while another app has focus.
+
+| Key | Action |
+| --- | --- |
+| T | Show or hide the floating timer |
+| P | Pause or resume |
+| S | Skip the current timer |
+| R | Reset the active work, break or extension timer |
+| H | Hide the main window |
+
+Click the translucent dial to pause or resume. Drag it to move it. Nudgi remembers its position and visibility. The tray or menu bar can also show or hide it.
+
+Reminders replace the dial. Use **B** to start a break, **E** to extend work, **C** to continue a break or **W** to start or resume work. Answer an inactivity question with **A** for away or **I** for working. Use **N** for No after a break, **P** to resume or **K** to stay paused. Use the same Control + Shift modifiers. Each reminder shows its available keys.
+
+Hide an unanswered reminder with **Control + Shift + T**. It returns silently after one minute by default. Toggle again to see it sooner. If only the main window shows the question, an answer shortcut brings it forward and acts immediately.
+
+**Settings → Keyboard shortcuts** lets you select modifiers and a letter or digit, or choose Disabled. Save changes to apply. Global keys can override other apps, including browser tab shortcuts. If the system rejects a combination, a warning appears beside it in Settings. Under **Reminders**, adjust the delay or hide the shortcut labels.
+
 ## Contributing
 
 A particularly useful first contribution is a [macOS smoke test](CONTRIBUTING.md#desktop-smoke-test). Bug reports and pull requests are welcome.

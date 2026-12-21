@@ -126,6 +126,25 @@
                   </label>
                 </div>
               </fieldset>
+              <fieldset class="settings-group">
+                <legend>Reminders</legend>
+                <label class="field">
+                  <span>Show hidden reminders again after</span>
+                  <span class="duration-input">
+                    <input id="reminder-delay" type="number" min="1" max="1440" required aria-label="Reminder delay in minutes">
+                    <span class="unit">min</span>
+                  </span>
+                </label>
+                <label class="startup">
+                  <span>Show reminder shortcuts</span>
+                  <input class="switch" id="show-hints" type="checkbox" role="switch">
+                </label>
+              </fieldset>
+              <details class="shortcut-settings">
+                <summary class="settings-header">Keyboard shortcuts</summary>
+                <p>Global shortcuts work in other apps and may override their keys. Choose Disabled to release a shortcut.</p>
+                <div id="bindings"></div>
+              </details>
               <label class="startup">
                 <span>Start at sign-in</span>
                 <input class="switch" id="autostart" type="checkbox" role="switch" aria-describedby="startup-issue">

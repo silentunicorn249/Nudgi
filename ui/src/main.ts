@@ -1,6 +1,8 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { connectShortcutSettings } from "./shortcutSettings";
+import { shortcutHint, displayKeys, type Command, type ShortcutPatch } from "./shortcuts";
 import { connectMini } from "./mini";
 import { connectClock } from "./clock";
 import { element, errorText, message } from "./dom";
@@ -8,7 +10,7 @@ import { describePrompt, type Appearance, type PromptAction, type Settings, type
 import "./style.css";
 
 type NumericSetting = Exclude<keyof Settings, "autostart">;
-type SettingsPatch = Partial<Settings & { appearance: Appearance }>;
+type SettingsPatch = Partial<Settings & { appearance: Appearance; shortcuts: ShortcutPatch }>;
 
 const app = element("app");
 const activityError = element("activity-error");
@@ -34,6 +36,8 @@ const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const reminderWindow = element("reminder-window");
 const desktopWindow = isTauri() ? getCurrentWindow() : null;
 const isReminder = desktopWindow?.label === "reminder";
+const shortcutSettings = isReminder ? null : connectShortcutSettings();
+let issues: Command[] = [];
 const updateMini = isReminder ? connectMini(
   () => void desktopWindow.startDragging().catch(error => message(activityError, errorText(error), true)),
   () => { if (status && !status.prompt) void controlTimer(status.paused ? "resume" : "pause", status.timerId); },
@@ -105,7 +109,8 @@ function connectWindowControls() {
   controls.hidden = false;
 }
 
-function applySettings({ settings, appearance }: Status, draft: SettingsPatch = {}) {
+function applySettings({ settings, appearance, shortcuts }: Status, draft: SettingsPatch = {}) {
+  shortcutSettings?.apply(shortcuts, draft.shortcuts);
   for (const key of numericSettings) {
     if (key in draft) continue;
     const input = settingsInputs[key];
@@ -121,6 +126,8 @@ function settingsChanges(): SettingsPatch {
 
   const { settings, appearance } = status;
   const changes: SettingsPatch = {};
+  const shortcuts = shortcutSettings?.changes(status.shortcuts);
+  if (shortcuts) changes.shortcuts = shortcuts;
   for (const key of numericSettings) {
     const value = settingsInputs[key].valueAsNumber;
     if (value !== settings[key]) changes[key] = value;
@@ -166,8 +173,16 @@ function renderPrompt(next: Status) {
   if (promptBody.textContent !== description) promptBody.textContent = description;
   promptBody.hidden = !description;
   for (const [index, button] of Array.from(promptActions.children).entries()) {
-    const { label } = copy.choices[index];
-    if (button.textContent !== label) button.textContent = label;
+    const { label, action } = copy.choices[index];
+    const hint = displayKeys(shortcutHint(action, next.shortcuts, issues), navigator.userAgent.includes("Macintosh"));
+    if (button.firstChild?.textContent !== label || (button.lastElementChild?.textContent ?? "") !== hint) {
+      button.replaceChildren(document.createTextNode(label));
+      if (hint) {
+        const keys = document.createElement("kbd");
+        keys.textContent = hint;
+        button.append(keys);
+      }
+    }
     button.setAttribute("aria-disabled", String(acting));
   }
   promptCard.hidden = false;
@@ -268,6 +283,16 @@ async function connect() {
     });
     window.addEventListener("pagehide", () => void unsubscribe(), { once: true });
     receiveStatus(await invoke<Status>("status"));
+    const showIssues = (next: Command[]) => {
+      issues = next;
+      shortcutSettings?.warnings(next);
+      if (status) renderPrompt(status);
+    };
+    const stopIssues = await listen<Command[]>("shortcut-issues", ({ payload }) => showIssues(payload));
+    window.addEventListener("pagehide", () => void stopIssues(), { once: true });
+    const initialIssues = issues;
+    const loadedIssues = await invoke<Command[]>("unavailable_shortcuts");
+    if (issues === initialIssues) showIssues(loadedIssues);
   } catch (error) {
     if (status) return;
     connectionIssue = true;

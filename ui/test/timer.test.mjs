@@ -11,6 +11,7 @@ const vite = await createServer({
 after(() => vite.close());
 
 const { formatTime, moveAlongRing, parseTime, ringPosition, secondsAlongRing, startAlongRing } = await vite.ssrLoadModule("/src/duration.ts");
+const { shortcutChanges, shortcutHint, displayKeys, names } = await vite.ssrLoadModule("/src/shortcuts.ts");
 const { describePrompt, timerLabel } = await vite.ssrLoadModule("/src/model.ts");
 
 test("reads minutes, minutes and seconds, or hours without exceeding the timer limit", () => {
@@ -61,4 +62,39 @@ test("distinguishes waiting for a return from a paused timer", () => {
   assert.equal(describePrompt({ prompt: "resumePaused", phase: "working" }).choices.length, 2);
   assert.equal(describePrompt({ prompt: "resumePaused", phase: "break" }).choices[2].action, "startWork");
   assert.equal(describePrompt({ prompt: "breakComplete", locked: true }), null);
+});
+
+const shortcuts = {
+  showHints: true, delayMinutes: 1,
+  bindings: { toggle: "Ctrl+Shift+T", extend: "Ctrl+Shift+E", work: "Alt+W", pause: "Alt+P", stay: "" },
+};
+
+test("shortcut drafts send only changed actions and keep disabled entries explicit", () => {
+  assert.equal(shortcutChanges(shortcuts, structuredClone(shortcuts)), undefined);
+  const draft = structuredClone(shortcuts);
+  draft.bindings.toggle = "";
+  draft.showHints = false;
+  draft.delayMinutes = 4;
+  assert.deepEqual(shortcutChanges(shortcuts, draft), { bindings: { toggle: "" }, showHints: false, delayMinutes: 4 });
+  assert.equal(shortcuts.bindings.toggle, "Ctrl+Shift+T");
+});
+
+test("hints share extension and work bindings and respect visibility and conflicts", () => {
+  for (const action of ["snooze", "extendWork"]) {
+    assert.equal(shortcutHint(action, shortcuts, []), "Ctrl+Shift+E");
+    assert.equal(shortcutHint(action, shortcuts, ["extend"]), "");
+  }
+  for (const action of ["resumeWork", "startWork"]) assert.equal(shortcutHint(action, shortcuts, []), "Alt+W");
+  assert.equal(shortcutHint("stayPaused", shortcuts, []), "");
+  assert.equal(shortcutHint("resumeTimer", { ...shortcuts, showHints: false }, []), "");
+  assert.equal(displayKeys("Ctrl+Shift+T", true), "⌃⇧T");
+  assert.equal(displayKeys("Super+5", false), "Win+5");
+});
+
+test("every visible reminder choice maps to a configurable action", () => {
+  const prefs = { ...shortcuts, bindings: names };
+  for (const prompt of ["takeBreak", "away", "resumePaused", "breakActivity", "breakComplete"]) {
+    for (const choice of describePrompt({ prompt, settings: {}, phase: "break" }).choices)
+      assert.ok(shortcutHint(choice.action, prefs, []), choice.action);
+  }
 });

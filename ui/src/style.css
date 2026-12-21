@@ -882,3 +882,53 @@ fieldset {
 #mini .countdown[data-hours] { font-size: 26px; }
 #mini .countdown:hover { background: transparent; border-color: transparent; }
 #mini:focus-visible { outline-offset: -7px; }
+
+.shortcut-settings { margin-top: 14px; border-block-start: 1px solid var(--outline); }
+.shortcut-settings .settings-header { font-weight: 650; }
+.shortcut-settings[open] .settings-header::after { transform: rotate(225deg); }
+.shortcut-settings p, .shortcut-settings h3 {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin: 0 0 8px;
+}
+.shortcut-settings h3 { margin-top: 16px; }
+.binding {
+  display: grid;
+  grid-template-columns: 1fr 132px 50px;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+.binding select {
+  min-width: 0;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--field-outline);
+  border-radius: 8px;
+  padding: 6px 3px;
+}
+.binding select:disabled { opacity: 0.5; }
+.binding small { grid-column: 1 / -1; margin: 0; }
+.prompt-card .prompt-actions:has(kbd) {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.prompt-actions:has(kbd) .button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  padding-inline: 12px;
+}
+.prompt-actions kbd {
+  font-weight: 600;
+  font-family: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: 5px;
+  padding: 2px 6px;
+}

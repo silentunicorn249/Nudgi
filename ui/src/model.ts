@@ -1,3 +1,5 @@
+import type { Preferences } from "./shortcuts";
+
 export type PromptAction = "resumeWork" | "wasAway" | "wasWorking" | "takeBreak" | "snooze"
   | "continueBreak" | "startWork" | "extendWork" | "notBack" | "resumeTimer" | "stayPaused";
 export type TimerAction = "pause" | "resume" | "reset" | "skip" | "editRemaining" | "resumeWork";
@@ -17,6 +19,7 @@ export interface Settings {
 }
 
 export interface Status {
+  shortcuts: Preferences;
   settings: Settings;
   appearance: Appearance;
   phase: Phase;

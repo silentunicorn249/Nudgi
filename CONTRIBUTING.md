@@ -23,6 +23,8 @@ Use the tray toggle to show the dial. Click to pause and resume, drag without pa
 
 With another application focused, use Control + Shift with T, P, S, R and H. Try held keys and verify one action per press. Exercise E before and during a break. Confirm other applications regain reminder keys after answering or hiding both views. Leave the main window open behind another app and hide the floating reminder. The corresponding answer key should bring the main window forward and act once.
 
+Change a binding and disable another. Check that the saved values survive a restart. Try a duplicate and verify that the draft survives while the saved keys remain active. Test an unavailable combination and check for a warning in Settings only. Turn off hints and verify both windows still accept the shortcuts.
+
 ## Change the code
 
 | Area | Start here |
