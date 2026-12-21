@@ -78,9 +78,9 @@ Use **Control + Shift** on Windows and macOS with these letters, even while anot
 | P | Pause or resume |
 | S | Skip the current timer |
 | R | Reset the active work, break or extension timer |
-| H | Hide the main window |
+| H | Show or hide the main window |
 
-Click the translucent dial to pause or resume. Drag it to move it. Nudgi remembers its position and visibility. The tray or menu bar can also show or hide it.
+Click the translucent dial to pause or resume. Double-click to open the main window without affecting the timer. Drag it to move it. Nudgi remembers its position and visibility. The tray or menu bar can also show or hide it.
 
 Reminders replace the dial. Use **B** to start a break, **E** to extend work, **C** to continue a break or **W** to start or resume work. Answer an inactivity question with **A** for away or **I** for working. Use **N** for No after a break, **P** to resume or **K** to stay paused. Use the same Control + Shift modifiers. Each reminder shows its available keys.
 

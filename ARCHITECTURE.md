@@ -22,7 +22,7 @@ Tauri owns native registrations through the global shortcut plugin. This keeps p
 
 ## Floating timer lifecycle
 
-The existing reminder webview alternates between a 164 logical pixel dial and the reminder card. Both dials use the same phase, countdown, theme and progress calculation. A pointer move of five pixels begins a native drag and suppresses the click. The tray toggle provides access when the keyboard binding is disabled.
+The existing reminder webview alternates between a 164 logical pixel dial and the reminder card. Both dials use the same phase, countdown, theme and progress calculation. Delay a single mouse click by half a second to distinguish a double-click. Cancel pending clicks on timer changes or drag. Keep the stored hide binding for the main window toggle. A pointer move of five pixels begins a native drag and suppresses the click. The tray toggle provides access when the keyboard binding is disabled.
 
 The desktop tracks the current question ID and one monotonic return deadline. Hiding a question leaves its answer and chime state untouched. Check the deadline from the existing desktop observer even if the countdown is frozen. Persist dial visibility and monitor-relative right and bottom offsets only when they change. While visible, compare work areas and stable positions once per second. Clamp the window inside the available area without overwriting the saved anchor during monitor changes.
 

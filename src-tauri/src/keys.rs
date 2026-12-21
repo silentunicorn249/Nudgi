@@ -120,8 +120,13 @@ fn dispatch(app: &AppHandle, cmd: Command, status: Status) {
     match cmd {
         Command::Toggle => floating::toggle(app),
         Command::Hide => {
-            if let Some(main) = app.get_webview_window("main") {
-                let _ = main.hide();
+            // Keep the saved "hide" binding when upgrading to toggle behavior.
+            if main_visible(app) {
+                if let Some(main) = app.get_webview_window("main") {
+                    let _ = main.hide();
+                }
+            } else {
+                desktop::open_main(app);
             }
         }
         _ => {

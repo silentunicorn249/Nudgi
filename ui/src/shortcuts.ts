@@ -2,7 +2,7 @@ import type { PromptAction } from "./model";
 
 export const names = {
   toggle: "Show or hide floating timer", pause: "Pause or resume", skip: "Skip timer",
-  reset: "Reset timer", hide: "Hide main window", break: "Start break", extend: "Extend work",
+  reset: "Reset timer", hide: "Show or hide main window", break: "Start break", extend: "Extend work",
   continue: "Continue break", work: "Start or resume work", away: "I was away",
   working: "I was working", no: "No, I’m not back", stay: "Stay paused",
 };

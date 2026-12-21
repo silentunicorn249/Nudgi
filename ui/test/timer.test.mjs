@@ -12,6 +12,7 @@ after(() => vite.close());
 
 const { formatTime, moveAlongRing, parseTime, ringPosition, secondsAlongRing, startAlongRing } = await vite.ssrLoadModule("/src/duration.ts");
 const { shortcutChanges, shortcutHint, displayKeys, names } = await vite.ssrLoadModule("/src/shortcuts.ts");
+const { dialClicks } = await vite.ssrLoadModule("/src/mini.ts");
 const { describePrompt, timerLabel } = await vite.ssrLoadModule("/src/model.ts");
 
 test("reads minutes, minutes and seconds, or hours without exceeding the timer limit", () => {
@@ -97,4 +98,18 @@ test("every visible reminder choice maps to a configurable action", () => {
     for (const choice of describePrompt({ prompt, settings: {}, phase: "break" }).choices)
       assert.ok(shortcutHint(choice.action, prefs, []), choice.action);
   }
+});
+
+test("double-click opens the main window without toggling the timer", async () => {
+  const actions = [];
+  const clicks = dialClicks(() => actions.push("toggle"), () => actions.push("open"), 1);
+  clicks.click(1, true);
+  clicks.click(2, true);
+  clicks.click(1, true);
+  clicks.cancel();
+  clicks.click(2, false);
+  clicks.click(1, true);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(actions, ["open", "open", "toggle"]);
+  assert.equal(names.hide, "Show or hide main window");
 });

@@ -41,6 +41,7 @@ let issues: Command[] = [];
 const updateMini = isReminder ? connectMini(
   () => void desktopWindow.startDragging().catch(error => message(activityError, errorText(error), true)),
   () => { if (status && !status.prompt) void controlTimer(status.paused ? "resume" : "pause", status.timerId); },
+  () => void invoke("show_main").catch(error => message(activityError, errorText(error), true)),
 ) : null;
 const promptMount = element(isReminder ? "reminder-content" : "main-reminder");
 const clock = isReminder ? null : connectClock((action, timerId, seconds) => {

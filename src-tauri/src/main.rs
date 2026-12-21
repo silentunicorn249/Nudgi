@@ -17,6 +17,11 @@ use tauri::{AppHandle, Manager};
 type State = Mutex<DesktopState>;
 
 #[tauri::command]
+fn show_main(app: AppHandle) {
+    desktop::open_main(&app);
+}
+
+#[tauri::command]
 fn status(state: tauri::State<'_, State>) -> Status {
     state.lock().expect("timer state").status().clone()
 }
@@ -111,6 +116,7 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Mutex::new(keys::Registry::default()))
         .invoke_handler(tauri::generate_handler![
+            show_main,
             status,
             act,
             control_timer,
