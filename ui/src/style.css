@@ -861,6 +861,36 @@ fieldset {
   min-width: 0;
   overflow: hidden;
 }
+#mini-controls {
+  position: relative;
+  width: 100vmin;
+  height: 100vmin;
+}
+#mini-expand {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--outline);
+  background: var(--surface);
+  color: var(--text);
+  opacity: 0;
+  pointer-events: none;
+}
+#mini-controls:hover #mini-expand,
+#mini-controls:has(:focus-visible) #mini-expand {
+  opacity: 1;
+  pointer-events: auto;
+}
+#mini-expand:is(:hover, :focus-visible) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
 #mini {
   width: 100vmin;
   height: 100vmin;

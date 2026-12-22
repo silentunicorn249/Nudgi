@@ -13,7 +13,7 @@ after(() => vite.close());
 const { formatTime, moveAlongRing, parseTime, ringPosition, secondsAlongRing, startAlongRing } = await vite.ssrLoadModule("/src/duration.ts");
 const { shortcutChanges, shortcutHint, displayKeys, names } = await vite.ssrLoadModule("/src/shortcuts.ts");
 const { effectiveTheme, nextTheme } = await vite.ssrLoadModule("/src/preferences.ts");
-const { dialClicks } = await vite.ssrLoadModule("/src/mini.ts");
+const { bindMiniControls } = await vite.ssrLoadModule("/src/mini.ts");
 const { describePrompt, timerLabel } = await vite.ssrLoadModule("/src/model.ts");
 
 test("reads minutes, minutes and seconds, or hours without exceeding the timer limit", () => {
@@ -101,53 +101,41 @@ test("every visible reminder choice maps to a configurable action", () => {
   }
 });
 
-test("mini dial uses the remaining system interval and treats late clicks separately", async t => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+function miniControls() {
   const actions = [];
-  const clicks = dialClicks(() => actions.push("toggle"), () => actions.push("open"));
-  clicks.press();
-  await clicks.click(1, true, async () => 500 - 80);
-  t.mock.timers.tick(419);
-  assert.deepEqual(actions, []);
-  t.mock.timers.tick(1);
-  assert.deepEqual(actions, ["toggle"]);
-  clicks.press();
-  await clicks.click(2, true, async () => 650);
-  t.mock.timers.tick(650);
-  assert.deepEqual(actions, ["toggle", "toggle"]);
-  clicks.click(0, true);
-  assert.equal(actions.length, 3);
-});
+  const dial = Object.assign(new EventTarget(), {
+    dataset: { canToggle: "true" },
+    setPointerCapture() {},
+    releasePointerCapture() {},
+  });
+  const expand = new EventTarget();
+  bindMiniControls(dial, expand, () => actions.push("move"), () => actions.push("toggle"), () => actions.push("open"));
+  return { dial, expand, actions };
+}
 
-test("second press reserves a double-click until release and drag cancels it", async t => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const actions = [];
-  const clicks = dialClicks(() => actions.push("toggle"), () => actions.push("open"));
-  for (const enabled of [true, false]) {
-    clicks.press();
-    await clicks.click(1, enabled, async () => 500);
-    t.mock.timers.tick(480);
-    clicks.press();
-    t.mock.timers.tick(100);
-    clicks.click(2, enabled);
-  }
-  clicks.press();
-  await clicks.click(1, true, async () => 500 - 80);
-  clicks.press();
-  clicks.cancel();
-  t.mock.timers.tick(500);
-  assert.deepEqual(actions, ["open", "open"]);
+test("mini dial toggles synchronously and only the expand button opens the window", () => {
+  const { dial, expand, actions } = miniControls();
+  dial.dispatchEvent(Object.assign(new Event("click"), { detail: 1 }));
+  assert.deepEqual(actions, ["toggle"]);
+  dial.dispatchEvent(Object.assign(new Event("click"), { detail: 2 }));
+  dial.dispatchEvent(new Event("dblclick"));
+  assert.deepEqual(actions, ["toggle", "toggle"]);
+  dial.dataset.canToggle = "false";
+  dial.dispatchEvent(new Event("click"));
+  expand.dispatchEvent(new Event("click"));
+  assert.deepEqual(actions, ["toggle", "toggle", "open"]);
   assert.equal(names.hide, "Show or hide main window");
 });
 
-test("a late system preference response cannot toggle after cancellation", async t => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const clicks = dialClicks(() => assert.fail("stale toggle"), () => assert.fail("unexpected open"));
-  clicks.press();
-  const reading = clicks.click(1, true, async () => 350);
-  clicks.cancel();
-  await reading;
-  t.mock.timers.tick(500);
+test("dragging suppresses the release click and leaves keyboard activation available", () => {
+  const { dial, actions } = miniControls();
+  const pointer = { button: 0, buttons: 1, isPrimary: true, pointerId: 1, clientX: 0, clientY: 0 };
+  dial.dispatchEvent(Object.assign(new Event("pointerdown"), pointer));
+  dial.dispatchEvent(Object.assign(new Event("pointermove"), pointer, { clientX: 5 }));
+  dial.dispatchEvent(Object.assign(new Event("click"), { detail: 1 }));
+  assert.deepEqual(actions, ["move"]);
+  dial.dispatchEvent(Object.assign(new Event("click"), { detail: 0 }));
+  assert.deepEqual(actions, ["move", "toggle"]);
 });
 
 test("theme toggle follows the displayed color and supports returning to System", () => {

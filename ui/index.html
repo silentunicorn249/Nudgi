@@ -166,12 +166,19 @@
         </div>
       </form>
     </main>
-    <button id="mini" class="timer-dial" type="button" hidden>
-      <span class="timer-face">
-        <span class="timer-label" id="mini-label"></span>
-        <span class="countdown" id="mini-time"></span>
-      </span>
-    </button>
+    <div id="mini-controls" hidden>
+      <button id="mini" class="timer-dial" type="button">
+        <span class="timer-face">
+          <span class="timer-label" id="mini-label"></span>
+          <span class="countdown" id="mini-time"></span>
+        </span>
+      </button>
+      <button id="mini-expand" type="button" aria-label="Open main window" title="Open main window">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/>
+        </svg>
+      </button>
+    </div>
     <div class="reminder-window" id="reminder-window" hidden>
       <header class="window-header">
         <div class="window-heading">

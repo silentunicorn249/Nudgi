@@ -23,7 +23,7 @@ Use the tray toggle to show the dial. Click to pause and resume, drag without pa
 
 With another application focused, use Control + Shift with T, P, S, R and H. Try held keys and verify one action per press. Exercise E before and during a break. Confirm other applications regain reminder keys after answering or hiding both views. Leave the main window open behind another app and hide the floating reminder. The corresponding answer key should bring the main window forward and act once.
 
-Use H with the modifiers to hide, show and restore a minimized main window. Double-click the floating dial and check that the main window gains focus without changing playback. Verify single-click and drag separately.
+Use H with the modifiers to hide, show and restore a minimized main window. Click the floating dial and verify immediate pause and resume. Drag without toggling playback. Hover or Tab to reveal the expand button, then activate it. Verify the main window gains focus without changing playback.
 
 Open Settings, edit Timings and switch to Keyboard mapping. Toggle the theme on the main window, confirm all windows update and verify the draft survives. Save and restart. Shift-click the theme button to follow the OS again.
 

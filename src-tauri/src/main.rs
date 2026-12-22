@@ -17,23 +17,6 @@ use tauri::{AppHandle, Manager};
 type State = Mutex<DesktopState>;
 
 #[tauri::command]
-fn double_click_ms() -> u32 {
-    #[cfg(windows)]
-    // SAFETY: GetDoubleClickTime has no arguments or caller preconditions.
-    unsafe {
-        windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime()
-    }
-    #[cfg(target_os = "macos")]
-    {
-        (objc2_app_kit::NSEvent::doubleClickInterval() * 1000.0).round() as u32
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        0
-    }
-}
-
-#[tauri::command]
 fn show_settings(app: AppHandle) -> Result<(), String> {
     let window = app
         .get_webview_window("settings")
@@ -145,7 +128,6 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Mutex::new(keys::Registry::default()))
         .invoke_handler(tauri::generate_handler![
-            double_click_ms,
             show_main,
             show_settings,
             status,
