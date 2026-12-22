@@ -1,21 +1,47 @@
+import { invoke } from "@tauri-apps/api/core";
 import { paintDial } from "./clock";
 import { element } from "./dom";
 import { formatTime } from "./duration";
 import { timerLabel, type Status } from "./model";
 
-export function dialClicks(toggle: () => void, open: () => void, delay = 500) {
-  let pending: ReturnType<typeof setTimeout> | undefined;
+export function dialClicks(toggle: () => void, open: () => void) {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let secondPress = false;
+  let pending = false;
+  let generation = 0;
+
   function cancel() {
-    clearTimeout(pending);
-    pending = undefined;
+    generation++;
+    clearTimeout(timeout);
+    pending = false;
+    secondPress = false;
   }
-  function click(detail: number, enabled: boolean) {
+
+  function press() {
+    // A second press can start in time even if its release comes later.
+    const waiting = pending;
     cancel();
-    if (detail === 2) open();
-    else if (enabled && detail === 0) toggle();
-    else if (enabled && detail === 1) pending = setTimeout(toggle, delay);
+    secondPress = waiting;
   }
-  return { click, cancel };
+
+  async function click(detail: number, enabled: boolean, remaining: () => Promise<number>) {
+    const doubleClick = detail >= 2 && secondPress;
+    cancel();
+    if (doubleClick) open();
+    else if (detail === 0) {
+      if (enabled) toggle();
+    } else {
+      pending = true;
+      const current = generation;
+      const delay = await remaining();
+      if (generation !== current) return;
+      timeout = setTimeout(() => {
+        pending = false;
+        if (enabled) toggle();
+      }, Math.max(0, delay));
+    }
+  }
+  return { press, click, cancel };
 }
 
 export function connectMini(move: () => void, toggle: () => void, open: () => void) {
@@ -27,10 +53,12 @@ export function connectMini(move: () => void, toggle: () => void, open: () => vo
   const reminder = element("reminder-window");
   let origin: PointerEvent | null = null;
   let dragged = false;
+  let pressedAt = 0;
 
   dial.addEventListener("pointerdown", event => {
     if (event.button !== 0 || !event.isPrimary) return;
-    clicks.cancel();
+    pressedAt = event.timeStamp;
+    clicks.press();
     origin = event;
     dragged = false;
     dial.setPointerCapture(event.pointerId);
@@ -46,7 +74,15 @@ export function connectMini(move: () => void, toggle: () => void, open: () => vo
   });
   dial.addEventListener("lostpointercapture", () => { origin = null; });
   dial.addEventListener("click", event => {
-    if (!dragged || event.detail === 0) clicks.click(event.detail, dial.dataset.canToggle === "true");
+    if (dragged && event.detail !== 0) return;
+    const start = pressedAt;
+    void clicks.click(event.detail, dial.dataset.canToggle === "true", async () => {
+      const interval = await invoke<number>("double_click_ms").catch(error => {
+        console.error(error);
+        return 0;
+      });
+      return interval - (performance.now() - start);
+    });
   });
 
   return (status: Status, busy: boolean) => {

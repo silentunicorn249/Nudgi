@@ -101,18 +101,53 @@ test("every visible reminder choice maps to a configurable action", () => {
   }
 });
 
-test("double-click opens the main window without toggling the timer", async () => {
+test("mini dial uses the remaining system interval and treats late clicks separately", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const actions = [];
-  const clicks = dialClicks(() => actions.push("toggle"), () => actions.push("open"), 1);
-  clicks.click(1, true);
-  clicks.click(2, true);
-  clicks.click(1, true);
+  const clicks = dialClicks(() => actions.push("toggle"), () => actions.push("open"));
+  clicks.press();
+  await clicks.click(1, true, async () => 500 - 80);
+  t.mock.timers.tick(419);
+  assert.deepEqual(actions, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual(actions, ["toggle"]);
+  clicks.press();
+  await clicks.click(2, true, async () => 650);
+  t.mock.timers.tick(650);
+  assert.deepEqual(actions, ["toggle", "toggle"]);
+  clicks.click(0, true);
+  assert.equal(actions.length, 3);
+});
+
+test("second press reserves a double-click until release and drag cancels it", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const actions = [];
+  const clicks = dialClicks(() => actions.push("toggle"), () => actions.push("open"));
+  for (const enabled of [true, false]) {
+    clicks.press();
+    await clicks.click(1, enabled, async () => 500);
+    t.mock.timers.tick(480);
+    clicks.press();
+    t.mock.timers.tick(100);
+    clicks.click(2, enabled);
+  }
+  clicks.press();
+  await clicks.click(1, true, async () => 500 - 80);
+  clicks.press();
   clicks.cancel();
-  clicks.click(2, false);
-  clicks.click(1, true);
-  await new Promise(resolve => setTimeout(resolve, 10));
-  assert.deepEqual(actions, ["open", "open", "toggle"]);
+  t.mock.timers.tick(500);
+  assert.deepEqual(actions, ["open", "open"]);
   assert.equal(names.hide, "Show or hide main window");
+});
+
+test("a late system preference response cannot toggle after cancellation", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const clicks = dialClicks(() => assert.fail("stale toggle"), () => assert.fail("unexpected open"));
+  clicks.press();
+  const reading = clicks.click(1, true, async () => 350);
+  clicks.cancel();
+  await reading;
+  t.mock.timers.tick(500);
 });
 
 test("theme toggle follows the displayed color and supports returning to System", () => {
