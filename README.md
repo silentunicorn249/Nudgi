@@ -3,11 +3,12 @@
 </p>
 
 <h1 align="center">Nudgi</h1>
-<p align="center">
-  <a href="https://github.com/silentunicorn249/Nudgi/releases/download/v0.1.0/Nudgi_0.1.0_x64-setup.exe"><img src="https://img.shields.io/badge/Download-Windows%20installer-2f6f4e?style=for-the-badge" alt="Download Nudgi for Windows"></a>
-  <a href="https://github.com/silentunicorn249/Nudgi/releases/download/v0.1.0/Nudgi_0.1.0_x64-setup.exe.sha256"><img src="https://img.shields.io/badge/SHA--256-checksum-6b7280?style=for-the-badge" alt="Download the Windows installer checksum"></a>
-</p>
 
+<p align="center">
+  <a href="https://github.com/silentunicorn249/Nudgi/releases/download/v0.1.1/Nudgi_0.1.1_x64-setup.exe"><img src="https://img.shields.io/badge/Download-Windows%20installer-2f6f4e?style=for-the-badge" alt="Download Nudgi for Windows"></a>
+  <a href="https://github.com/silentunicorn249/Nudgi/releases/download/v0.1.1/Nudgi_0.1.1_x64-setup.exe.sha256"><img src="https://img.shields.io/badge/SHA--256-checksum-6b7280?style=for-the-badge" alt="Download the Windows installer checksum"></a>
+  <img src="https://img.shields.io/badge/version-0.1.1-8b5cf6?style=for-the-badge" alt="Nudgi version 0.1.1">
+</p>
 
 <p align="center">
   <strong>A Pomodoro timer that asks before counting quiet time as a break.</strong><br>
@@ -16,6 +17,7 @@
 
 <p align="center">
   <a href="#run-from-source">Run from source</a> ·
+  <a href="docs/install-windows.md">Install on Windows</a> ·
   <a href="#timer-controls">Timer controls</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
@@ -28,7 +30,7 @@
 
 You have 15 minutes left in a focus session. You spend 10 minutes reading documentation without touching the keyboard or mouse. To your computer, that looks just like stepping away to make coffee.
 
-Nudgi asks **“Were you away?”** when you return. If the timer runs out first, the question appears quietly.
+Nudgi asks **“Were you away?”** when you return before the timer runs out.
 
 | Your answer | What happens |
 | --- | --- |
@@ -41,7 +43,7 @@ The default threshold is 10 minutes. You can change it in Settings.
 
 ## Run from source
 
-Windows desktop behavior has been tested with WebView2. The Rust backend has been type-checked for Apple Silicon. The full macOS app still needs testing on a Mac.
+The desktop app has been tested on 64-bit Windows (x64) with WebView2. The Rust backend has also been type-checked for Apple Silicon.
 
 Install Node.js 22.12 or later, Rust and the [Tauri prerequisites for your OS](https://v2.tauri.app/start/prerequisites/).
 
@@ -54,7 +56,7 @@ npm run tauri dev
 
 The countdown starts on launch. Close the window to keep the timer running in the background. Reopen it from the system tray or menu bar, or choose **Quit** there to stop it.
 
-To create an installer or app bundle, run `npm run tauri build` on the target OS. Packaged builds support launch at sign-in where OS policy permits it.
+For the Windows installer and update commands, see [Install or update Nudgi on Windows](docs/install-windows.md). To create an app bundle on macOS, run `npm run tauri build` on a Mac. Packaged builds support launch at sign-in where OS policy permits it.
 
 ## Timer controls
 
@@ -73,6 +75,8 @@ To create an installer or app bundle, run `npm run tauri build` on the target OS
 </p>
 
 After 25 minutes by default, Nudgi chimes and offers a 5-minute break. You can start it or ask for more time. When the break ends, Nudgi chimes and waits for confirmation before starting work again. Choose **Resume work** if you return to read quietly.
+
+**Already took a break?** If you step away without starting the timer, Nudgi offers **Start work session** alongside **Start break** and **In 5 minutes** once you’ve been inactive for a full break. Time away before work ends counts too, including time locked or asleep. If idle timing is unavailable, Nudgi uses the time the reminder has waited. The buttons change silently, and you choose when to start again.
 
 ## Keyboard shortcuts and mini timer
 

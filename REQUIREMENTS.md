@@ -30,9 +30,17 @@ Nudgi is the product name for the Smart Pomodoro project. It automatically track
 
 ### Returning after inactivity
 
-- While counting work time on an unlocked computer, use the time since the last input where available. After at least 10 minutes without input, ask “Were you away?” once when input resumes or the work interval ends, whichever comes first. If the interval ends first, leave the question visible quietly.
+- While counting work time on an unlocked computer, use the time since the last input where available. After at least 10 minutes without input, ask “Were you away?” once when input resumes or the work interval ends, whichever comes first. If the interval ends first, give the untimed break rule below priority. Otherwise leave the question visible quietly.
 - If the user was away, count the gap as a break and start a fresh interval on return. If they were working, include the entire gap and offer a break immediately if due.
 - If idle timing is unavailable, use elapsed time. Keep any available sign-in and unlock signals. Combine overlapping events for the same return into one prompt.
+
+### Returning from an untimed break
+
+- At the end of work or either extension, and while the break reminder is unanswered, offer **Already took a break?** once uninterrupted inactivity reaches the configured break duration. Count from the last keyboard or mouse input, including time before the deadline and time locked or asleep. Count overlaps once. With a five-minute break, leaving two minutes before work ends and returning three minutes later qualifies.
+- Keep the choices available on return until answered. Show the measured inactivity in whole minutes. If idle timing is unavailable, use the time the reminder has waited unanswered and keep the wording neutral. Continue to count known lock and sleep intervals.
+- Show **Start work session**, **Start break** and **In 5 minutes** together in both windows. Use the configured extension label and the existing work, break and extension shortcuts. Start a full work session or full break from the click, or grant the requested extension. Starting work directly is silent and skips the break timer and return question.
+- If both inactivity rules apply at expiry, show only the three actions. Preserve a “Were you away?” question already on screen. **I was working** consumes that gap and shows the ordinary reminder if due. Only a new gap can change it.
+- Chime once when either version of the reminder first appears, including after unlock if work ended while locked. Updating the reminder in place, showing another window or returning to an existing reminder is silent.
 
 ### Activity during and after breaks
 
@@ -69,6 +77,8 @@ Nudgi is the product name for the Smart Pomodoro project. It automatically track
   - **Examples.** After 10 minutes of work, changing the work duration from 25 to 40 minutes leaves 30 minutes. After 2 minutes of rest, changing the break from 5 to 3 minutes leaves 1 minute and the ring shows one third remaining.
   - **Deferred change example.** After 10 minutes of a 25-minute work session, saving a 2-minute default leaves 15 minutes on the clock and 15/25 of the ring. The next work session starts at 2:00.
 - **Chimes and reminders.** Play one chime each time a new “Time for a break” reminder appears, including after either work extension. Keep the existing soft chime at scheduled break completion, even when the return question waits for input. Showing the same reminder in both windows or leaving it unanswered must not repeat the chime. Manual skips, activity questions and pause reminders are silent. Leave keyboard focus in the current app.
+- **Pending work prompt reminders.** Break offers and the “I see that you are currently working” prompt play one chime after each additional minute while unanswered. Return, away and paused-timer prompts stay quiet while waiting for input. Continue the work-prompt cadence while its window is hidden. Pause it while the computer is locked or asleep, resume after unlock and do not replay missed chimes. Stop immediately after an answer.
+- **Extension summary.** After an extension, the next break prompt shows the number of accepted extensions and active continuous-work minutes in its description. Count extensions before and during breaks. Reset both values when a real break starts. Exclude paused time and break time, and round work minutes down.
 
 ## Desktop shortcuts and floating timer
 

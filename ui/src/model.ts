@@ -3,7 +3,7 @@ import type { Preferences } from "./shortcuts";
 export type PromptAction = "resumeWork" | "wasAway" | "wasWorking" | "takeBreak" | "snooze"
   | "continueBreak" | "startWork" | "extendWork" | "notBack" | "resumeTimer" | "stayPaused";
 export type TimerAction = "pause" | "resume" | "reset" | "skip" | "editRemaining" | "resumeWork";
-export type Prompt = "away" | "takeBreak" | "breakActivity" | "breakComplete" | "resumePaused";
+export type Prompt = "away" | "takeBreak" | "breakChoice" | "breakActivity" | "breakComplete" | "resumePaused";
 export type Phase = "working" | "break" | "snoozed";
 export type Appearance = "system" | "light" | "dark";
 
@@ -31,7 +31,10 @@ export interface Status {
   paused: boolean;
   awaitingReturn: boolean;
   idleAvailable: boolean;
+  inactiveMinutes: number | null;
   locked: boolean;
+  extensionCount: number;
+  activeWorkSeconds: number;
   startupIssue: string | null;
   revision: number;
 }
@@ -51,6 +54,14 @@ function minutes(value: number) {
   return `${value} ${value === 1 ? "minute" : "minutes"}`;
 }
 
+function workSummary(status: Status) {
+  const count = status.extensionCount ?? 0;
+  if (count === 0) return null;
+  const minutesWorked = Math.floor((status.activeWorkSeconds ?? 0) / 60);
+  const extensionText = `${count} ${count === 1 ? "time" : "times"}`;
+  return `You extended this work session ${extensionText}. You have been working continuously for ${minutes(minutesWorked)}.`;
+}
+
 export function describePrompt(status: Status): PromptCopy | null {
   if (status.locked) return null;
 
@@ -64,15 +75,33 @@ export function describePrompt(status: Status): PromptCopy | null {
           { action: "wasWorking", label: "I was working" },
         ],
       };
+    case "breakChoice":
+      {
+      const summary = workSummary(status);
+      return {
+        title: "Already took a break?",
+        description: `${summary ? `${summary} ` : ""}${status.inactiveMinutes == null
+          ? "Start working again or take a full break now."
+          : `You were inactive for ${minutes(status.inactiveMinutes)}.`}`,
+        choices: [
+          { action: "startWork", label: "Start work session" },
+          { action: "takeBreak", label: "Start break" },
+          { action: "snooze", label: `In ${minutes(status.settings.beforeBreakExtensionMinutes)}` },
+        ],
+      };
+      }
     case "takeBreak":
+      {
+      const summary = workSummary(status);
       return {
         title: "Time for a break",
-        description: `Your break lasts ${minutes(status.settings.breakMinutes)}.`,
+        description: `${summary ? `${summary} ` : ""}Your break lasts ${minutes(status.settings.breakMinutes)}.`,
         choices: [
           { action: "takeBreak", label: "Start break" },
           { action: "snooze", label: `In ${minutes(status.settings.beforeBreakExtensionMinutes)}` },
         ],
       };
+      }
     case "breakActivity":
       return {
         title: "I see that you are currently working",

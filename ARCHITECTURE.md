@@ -32,11 +32,15 @@ The main window and reminder view use a custom draggable header. The main window
 
 ## Timer state and activity
 
-`pomodoro-core` owns work, breaks, and the two work extensions. It starts work on launch. Accepting a reminder or skipping work starts a full break. The countdown stores elapsed time and its current dial scale independently of the saved defaults. Pausing freezes elapsed time. The engine sends both the remaining seconds and the dial scale to the UI so a deferred settings change cannot freeze or distort the ring.
+`pomodoro-core` owns work, breaks, and the two work extensions. It starts work on launch. Accepting a reminder or skipping work starts a full break. The countdown stores elapsed time and its current dial scale independently of the saved defaults. Pausing freezes elapsed time. The engine also reports accepted extension count and active work seconds for the current uninterrupted work streak. Starting a real break resets both values. The engine sends both the remaining seconds and the dial scale to the UI so a deferred settings change cannot freeze or distort the ring.
 
 `pomodoro-platform` reads native signals. The engine measures sustained use between input observations and allows short reading gaps. A click followed by silence cannot qualify on its own. A break can expire while the app waits for the first new input. On unlock, input at or after the break deadline can confirm activity even if it preceded the unlock notification. Answering **No** requires a new period of sustained activity before another prompt.
 
-`pomodoro-runtime` connects the engine to the platform and stores preferences locally. The backend uses a monotonic clock that includes system sleep on both platforms. It discards activity evidence across lock or sleep and holds prompts while the session is known to be locked. Tauri handles presentation, the event loop, and bringing the existing window forward on a second launch.
+`pomodoro-runtime` connects the engine to the platform and stores preferences locally. The backend uses a monotonic clock that includes system sleep on both platforms. Lock and sleep interrupt sustained activity and ordinary work inactivity checks. Hold prompts until the computer is awake and unlocked. Tauri handles presentation, the event loop, and bringing the existing window forward on a second launch.
+
+For an untimed break, the engine tracks the last input across work expiry, lock and sleep. Check the previous gap before replacing it with a return input. A single interval covers overlapping power and lock events. Evaluate this rule before asking about work inactivity at expiry, preserving any question already asked. Without idle readings, measure how long the break offer has been waiting. Only measured gaps supply `inactiveMinutes` to the UI.
+
+The `BreakChoice` prompt gets a fresh prompt ID so both windows rebuild their actions and the runtime rejects stale answers. Keep the prompt while input resumes, freeze its displayed duration on return and reuse the existing actions and shortcut bindings. No extra settings or stored activity history are needed.
 
 Windows uses a per-user Run entry for launch at sign-in. macOS uses a per-user LaunchAgent for the packaged app. Registration remains subject to OS policy. The macOS unlock notification is best effort. If activity detection is unavailable, the same work deadline still drives break reminders.
 
@@ -50,7 +54,7 @@ The runtime stores the appearance preference alongside timer settings so all thr
 
 ## Reminder sounds
 
-The runtime identifies a new work reminder by its prompt ID. Scheduled break completion has a separate count because the return question can appear later. The desktop host plays the bundled sound on a single audio thread. Updating multiple windows, changing an activity question, or restoring a visible prompt after unlock cannot replay a previously handled sound.
+The runtime identifies a work reminder by the monotonic time the engine first offered the break. This stays the same when the two-button prompt changes to three actions, even though the prompt ID changes. Scheduled break completion has a separate count because the return question can appear later. Work-related prompts carry a minute-based chime deadline in the runtime. Return, away and paused-timer prompts do not schedule repeating chimes. The desktop host plays the bundled sound on a single audio thread. Updating multiple windows, changing an activity question, or restoring a visible prompt after unlock cannot replay a previously handled sound.
 
 ## Related documents
 

@@ -2512,14 +2512,14 @@ dependencies = [
 
 [[package]]
 name = "pomodoro-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "pomodoro-platform"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "auto-launch",
  "block2",
@@ -2534,7 +2534,7 @@ dependencies = [
 
 [[package]]
 name = "pomodoro-runtime"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "pomodoro-core",
  "pomodoro-platform",
@@ -3013,7 +3013,7 @@ dependencies = [
 
 [[package]]
 name = "smart-pomodoro"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "objc2-app-kit",
  "pomodoro-core",

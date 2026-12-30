@@ -136,10 +136,10 @@ impl Command {
         Some(match (timer.prompt?, self) {
             (Prompt::Away, Away) => Action::WasAway,
             (Prompt::Away, Working) => Action::WasWorking,
-            (Prompt::TakeBreak, Break) => Action::TakeBreak,
-            (Prompt::TakeBreak, Extend) => Action::Snooze,
+            (Prompt::TakeBreak | Prompt::BreakChoice, Break) => Action::TakeBreak,
+            (Prompt::TakeBreak | Prompt::BreakChoice, Extend) => Action::Snooze,
             (Prompt::BreakActivity, Continue) => Action::ContinueBreak,
-            (Prompt::BreakActivity, Work) => Action::StartWork,
+            (Prompt::BreakActivity | Prompt::BreakChoice, Work) => Action::StartWork,
             (Prompt::BreakActivity, Extend) => Action::ExtendWork,
             (Prompt::BreakComplete, Work) => Action::ResumeWork,
             (Prompt::BreakComplete, No) => Action::NotBack,
@@ -163,6 +163,11 @@ mod tests {
         t.seconds_remaining = 0;
         assert_eq!(Pause.control(&t), None);
         assert_eq!(Skip.control(&t), Some(Control::Skip));
+        assert_eq!(Extend.answer(&t), Some(Action::Snooze));
+        assert_eq!(Work.answer(&t), None);
+        t.prompt = Some(Prompt::BreakChoice);
+        assert_eq!(Work.answer(&t), Some(Action::StartWork));
+        assert_eq!(Break.answer(&t), Some(Action::TakeBreak));
         assert_eq!(Extend.answer(&t), Some(Action::Snooze));
         t.phase = Phase::Break;
         t.prompt = Some(Prompt::BreakActivity);

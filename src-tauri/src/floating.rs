@@ -199,6 +199,7 @@ impl WindowState {
             Some(Prompt::ResumePaused) => (400., 208.),
             Some(Prompt::BreakActivity) => (400., 236.),
             Some(Prompt::TakeBreak) => (400., 248.),
+            Some(Prompt::BreakChoice) => (400., 296.),
         };
         let height = if hints && prompt.is_some() {
             height + 64.

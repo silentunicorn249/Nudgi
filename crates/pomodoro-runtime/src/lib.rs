@@ -87,6 +87,7 @@ pub struct DesktopState {
     last_painted_revision: Option<u64>,
     last_announced_break_offer: Option<u64>,
     announced_break_completions: u64,
+    next_prompt_chime_at: Option<u64>,
     startup_issue: Option<String>,
     startup_registration: bool,
 }
@@ -121,6 +122,7 @@ impl DesktopState {
             last_painted_revision: None,
             last_announced_break_offer: None,
             announced_break_completions: 0,
+            next_prompt_chime_at: None,
             startup_issue: None,
             startup_registration,
         };
@@ -158,22 +160,14 @@ impl DesktopState {
 
     pub fn on_event(&mut self, event: Event) {
         match event {
-            Event::Locked => {
-                self.locked = true;
-                self.engine.forget_idle(self.now());
-            }
-            Event::Unlocked => {
-                self.locked = false;
-                self.engine.forget_idle(self.now());
-            }
-            Event::Suspended => {
-                self.suspended = true;
-                self.engine.forget_idle(self.now());
-            }
-            Event::Resumed => {
-                self.suspended = false;
-                self.engine.forget_idle(self.now());
-            }
+            Event::Locked => self.locked = true,
+            Event::Unlocked => self.locked = false,
+            Event::Suspended => self.suspended = true,
+            Event::Resumed => self.suspended = false,
+        }
+        // A suspend and resume may both be queued before the next idle sample.
+        if self.locked || self.suspended {
+            self.engine.observe(self.now(), None, true);
         }
     }
 
@@ -279,12 +273,10 @@ impl DesktopState {
     }
 
     pub fn take_changes(&mut self) -> Option<Changes> {
-        if self.last_painted_revision == Some(self.status.revision) {
-            return None;
-        }
+        let now = self.now();
+        let same_revision = self.last_painted_revision == Some(self.status.revision);
         self.last_painted_revision = Some(self.status.revision);
         let prompt = self.status.timer.prompt;
-        let prompt_id = self.status.prompt_id;
         // A completed break can chime while its return question is waiting for input.
         let mut chimes = 0;
         if !self.status.timer.locked {
@@ -292,9 +284,27 @@ impl DesktopState {
             chimes = completed - self.announced_break_completions;
             self.announced_break_completions = completed;
         }
-        if prompt == Some(Prompt::TakeBreak) && self.last_announced_break_offer != Some(prompt_id) {
-            self.last_announced_break_offer = Some(prompt_id);
+        if self.status.timer.locked {
+            self.next_prompt_chime_at = None;
+        } else if prompt.is_some_and(Prompt::chimes_while_working)
+            && self.status.timer.actively_working
+        {
+            let next = self.next_prompt_chime_at.get_or_insert(now + 60);
+            if now >= *next {
+                let repeats = (now - *next) / 60 + 1;
+                chimes += repeats;
+                *next += repeats * 60;
+            }
+        } else {
+            self.next_prompt_chime_at = None;
+        }
+        let offer = self.engine.offer_started_at();
+        if prompt.is_some() && offer.is_some() && self.last_announced_break_offer != offer {
+            self.last_announced_break_offer = offer;
             chimes += 1;
+        }
+        if same_revision && chimes == 0 {
+            return None;
         }
         Some(Changes {
             status: self.status.clone(),
@@ -306,6 +316,7 @@ impl DesktopState {
     fn update_status(&mut self, now: u64) -> bool {
         let timer = self.engine.snapshot(now);
         let prompt_id = self.engine.prompt_id();
+        let previous_prompt_id = self.status.prompt_id;
         if self.status.prompt_id == prompt_id
             && self.status.timer == timer
             && self.status.shortcuts == self.saved.shortcuts
@@ -320,6 +331,14 @@ impl DesktopState {
         self.status.appearance = self.saved.appearance;
         self.status.startup_issue = self.startup_issue.clone();
         self.status.revision += 1;
+        if self.status.timer.locked
+            || !self.status.timer.prompt.is_some_and(Prompt::chimes_while_working)
+            || !self.status.timer.actively_working
+        {
+            self.next_prompt_chime_at = None;
+        } else if self.next_prompt_chime_at.is_none() || previous_prompt_id != prompt_id {
+            self.next_prompt_chime_at = Some(now + 60);
+        }
         true
     }
 
@@ -598,6 +617,62 @@ mod tests {
     }
 
     #[test]
+    fn upgraded_offer_rejects_old_clicks_and_does_not_chime_twice() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        state.engine.observe(1500, Some(0), false);
+        state.update_status(1500);
+        let original = state.take_changes().unwrap();
+        assert_eq!(original.chimes, 1);
+        state.engine.observe(1800, Some(300), false);
+        state.update_status(1800);
+        let upgraded = state.take_changes().unwrap();
+        assert_eq!(upgraded.prompt, Some(Prompt::BreakChoice));
+        assert_eq!(upgraded.chimes, 0);
+        let id = upgraded.status.prompt_id;
+        assert_ne!(id, original.status.prompt_id);
+        assert!(state
+            .apply_action(Action::TakeBreak, original.status.prompt_id, 1800)
+            .is_err());
+        state.apply_action(Action::StartWork, id, 1801).unwrap();
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+        assert!(state.apply_action(Action::StartWork, id, 1802).is_err());
+
+        state.engine.observe(3301, Some(420), false);
+        state.update_status(3301);
+        let direct = state.take_changes().unwrap();
+        assert_eq!(direct.prompt, Some(Prompt::BreakChoice));
+        assert_eq!(direct.chimes, 1);
+        let payload = serde_json::to_value(direct.status).unwrap();
+        assert_eq!(payload["prompt"], "breakChoice");
+        assert_eq!(payload["inactiveMinutes"], 7);
+    }
+
+    #[test]
+    fn overlapping_lock_and_sleep_delay_the_first_chime_until_return() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        state.on_event(Event::Locked);
+        state.on_event(Event::Suspended);
+        state.on_event(Event::Resumed);
+        state.tick_at(1500);
+        let hidden = state.take_changes().unwrap();
+        assert_eq!(hidden.prompt, None);
+        assert_eq!(hidden.chimes, 0);
+        state.on_event(Event::Unlocked);
+        state.tick_at(1510);
+        let returned = state.take_changes().unwrap();
+        assert_eq!(returned.prompt, Some(Prompt::BreakChoice));
+        assert_eq!(returned.chimes, 1);
+        state.engine.observe(1520, None, true);
+        state.update_status(1520);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+        state.engine.observe(1530, Some(0), false);
+        state.update_status(1530);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+    }
+
+    #[test]
     fn new_work_offers_chime_once_including_after_both_extensions() {
         let directory = tempfile::tempdir().unwrap();
         let mut state = DesktopState::load(directory.path().into(), false).unwrap();
@@ -644,6 +719,8 @@ mod tests {
         let returned = state.take_changes().unwrap();
         assert_eq!(returned.chimes, 0);
         assert_eq!(returned.prompt, Some(Prompt::BreakComplete));
+        state.next_prompt_chime_at = Some(state.now());
+        assert!(state.take_changes().is_none());
         assert!(state.engine.act(Action::NotBack, 310));
         for now in [330, 350, 370] {
             state.engine.observe(now, Some(0), false);
@@ -699,5 +776,46 @@ mod tests {
         state.engine.control(Control::Skip, None, 700).unwrap();
         state.update_status(700);
         assert_eq!(state.take_changes().unwrap().chimes, 0);
+    }
+
+    #[test]
+    fn unanswered_prompts_chime_each_minute_and_pause_while_locked() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        state.engine.observe(1500, Some(0), false);
+        state.update_status(1500);
+        assert_eq!(state.take_changes().unwrap().chimes, 1);
+
+        state.next_prompt_chime_at = Some(state.now());
+        assert_eq!(state.take_changes().unwrap().chimes, 1);
+
+        state.engine.observe(1561, Some(4800), false);
+        state.update_status(1561);
+        assert_eq!(state.status.timer.actively_working, false);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+
+        state.engine.observe(1561, None, true);
+        state.update_status(1561);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+        state.engine.observe(1621, None, false);
+        state.update_status(1621);
+        assert_eq!(state.take_changes().unwrap().chimes, 0);
+    }
+
+    #[test]
+    fn extension_summary_reports_count_and_active_work_time() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut state = DesktopState::load(directory.path().into(), false).unwrap();
+        state.engine.observe(1500, None, false);
+        state.update_status(1500);
+        let first = state.take_changes().unwrap();
+        assert!(state.engine.act(Action::Snooze, 1500));
+        state.engine.observe(1800, None, false);
+        state.update_status(1800);
+        let next = state.take_changes().unwrap();
+        let payload = serde_json::to_value(next.status).unwrap();
+        assert_eq!(payload["extensionCount"], 1);
+        assert_eq!(payload["activeWorkSeconds"], 1800);
+        assert_eq!(first.status.timer.prompt, Some(Prompt::TakeBreak));
     }
 }

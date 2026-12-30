@@ -747,7 +747,7 @@ fieldset {
   display: none;
 }
 
-.reminder-window [data-prompt="takeBreak"] .break-illustration {
+.reminder-window :is([data-prompt="takeBreak"], [data-prompt="breakChoice"]) .break-illustration {
   position: relative;
   display: block;
   width: 68px;
@@ -788,7 +788,7 @@ fieldset {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .reminder-window [data-prompt="takeBreak"] .break-cup {
+  .reminder-window :is([data-prompt="takeBreak"], [data-prompt="breakChoice"]) .break-cup {
     transform-origin: 50% 80%;
     animation: cup-wiggle 540ms ease-in-out;
   }

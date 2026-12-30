@@ -61,7 +61,13 @@ fn quiet_work_counts_and_the_same_gap_is_only_asked_about_once() {
 
 #[test]
 fn asking_at_the_deadline_then_confirming_work_offers_a_break() {
-    let mut timer = engine();
+    let mut timer = Engine::new(
+        Settings {
+            break_minutes: 20,
+            ..Settings::default()
+        },
+        0,
+    );
     timer.observe(1500, Some(900), false);
     assert_eq!(timer.snapshot(1500).prompt, Some(Prompt::Away));
     assert!(timer.act(Action::WasWorking, 1510));
@@ -71,7 +77,13 @@ fn asking_at_the_deadline_then_confirming_work_offers_a_break() {
 
 #[test]
 fn an_away_confirmation_starts_a_fresh_interval_from_the_return() {
-    let mut timer = engine();
+    let mut timer = Engine::new(
+        Settings {
+            break_minutes: 20,
+            ..Settings::default()
+        },
+        0,
+    );
     timer.observe(1500, Some(900), false);
     timer.observe(1540, Some(1), false);
     assert_eq!(timer.snapshot(1540).prompt, Some(Prompt::Away));
@@ -106,16 +118,148 @@ fn a_valid_return_after_a_failed_sample_can_use_the_confirmed_gap() {
 }
 
 #[test]
-fn lock_and_resume_preserve_the_deadline_without_inferring_an_idle_gap() {
+fn a_lock_spanning_work_expiry_counts_toward_the_break_offer() {
     let mut timer = engine();
     timer.observe(710, Some(700), false);
     timer.observe(800, Some(790), true);
     timer.observe(1500, Some(1490), true);
     assert_eq!(timer.snapshot(1500).prompt, None);
     timer.observe(1520, Some(1510), false);
-    assert_eq!(timer.snapshot(1520).prompt, Some(Prompt::TakeBreak));
+    assert_eq!(timer.snapshot(1520).prompt, Some(Prompt::BreakChoice));
     timer.observe(1521, Some(1), false);
-    assert_eq!(timer.snapshot(1521).prompt, Some(Prompt::TakeBreak));
+    assert_eq!(timer.snapshot(1521).prompt, Some(Prompt::BreakChoice));
+}
+
+#[test]
+fn an_unanswered_reminder_upgrades_once_and_stays_on_return() {
+    let mut timer = engine();
+    timer.observe(1500, Some(120), false);
+    let original = timer.prompt_id();
+    timer.observe(1679, Some(299), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::TakeBreak));
+    timer.observe(1680, Some(300), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::BreakChoice));
+    assert_eq!(timer.prompt_id(), original + 1);
+    timer.observe(1800, Some(0), false);
+    timer.observe(1900, Some(0), false);
+    assert_eq!(timer.snapshot(1900).inactive_minutes, Some(7));
+    assert_eq!(timer.prompt_id(), original + 1);
+    assert!(timer.act(Action::StartWork, 1900));
+    assert_eq!(timer.snapshot(1900).seconds_remaining, 1500);
+    assert_eq!(timer.completed_breaks(), 0);
+    assert_eq!(timer.pending_prompt(), None);
+    assert_eq!(timer.snapshot(1900).inactive_minutes, None);
+}
+
+#[test]
+fn first_input_at_the_boundary_preserves_the_gap_but_short_gaps_do_not_add_up() {
+    let mut timer = engine();
+    timer.observe(1500, Some(180), false);
+    timer.observe(1619, Some(0), false);
+    timer.observe(1918, Some(299), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::TakeBreak));
+    timer.observe(1919, Some(0), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::BreakChoice));
+    assert_eq!(timer.snapshot(1919).inactive_minutes, Some(5));
+    assert!(timer.act(Action::TakeBreak, 1920));
+    assert_eq!(timer.snapshot(1920).seconds_remaining, 300);
+}
+
+#[test]
+fn work_expiry_prefers_the_three_choices_but_preserves_an_earlier_question() {
+    let mut timer = engine();
+    timer.observe(1500, Some(900), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::BreakChoice));
+    let mut timer = engine();
+    timer.observe(1499, Some(899), false);
+    timer.observe(1500, Some(0), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::BreakChoice));
+    let mut timer = engine();
+    timer.observe(1000, Some(700), false);
+    timer.observe(1001, Some(0), false);
+    timer.observe(1500, Some(499), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::Away));
+    assert!(timer.act(Action::WasWorking, 1510));
+    timer.observe(1511, Some(510), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::TakeBreak));
+    timer.observe(1810, Some(809), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::BreakChoice));
+}
+
+#[test]
+fn clock_fallback_counts_only_time_waiting_for_an_answer() {
+    let mut timer = engine();
+    timer.observe(1500, None, false);
+    timer.observe(1799, None, false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::TakeBreak));
+    timer.observe(1800, None, false);
+    timer.observe(1801, Some(0), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::BreakChoice));
+    assert_eq!(timer.snapshot(1801).inactive_minutes, None);
+    assert!(timer.act(Action::Snooze, 1801));
+    assert_eq!(timer.snapshot(1801).seconds_remaining, 300);
+    timer.observe(2101, None, false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::TakeBreak));
+}
+
+#[test]
+fn both_extensions_can_offer_fresh_work() {
+    let mut timer = Engine::new(
+        Settings {
+            break_minutes: 1,
+            ..Settings::default()
+        },
+        0,
+    );
+    assert!(timer.act(Action::Snooze, 1500));
+    timer.observe(1800, Some(60), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::BreakChoice));
+    assert!(timer.act(Action::TakeBreak, 1800));
+    timer
+        .control(Control::EditRemaining, Some(120), 1800)
+        .unwrap();
+    for now in [1800, 1820, 1840, 1860] {
+        timer.observe(now, Some(0), false);
+    }
+    assert!(timer.act(Action::ExtendWork, 1860));
+    timer.observe(1920, Some(60), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::BreakChoice));
+    assert!(timer.act(Action::StartWork, 1920));
+    assert_eq!(timer.snapshot(1920).seconds_remaining, 1500);
+}
+
+#[test]
+fn idle_time_and_sleep_count_once_even_if_unlock_resets_input() {
+    let mut timer = engine();
+    timer.observe(1500, Some(120), false);
+    timer.observe(1500, None, true);
+    timer.observe(1650, None, true);
+    assert_eq!(timer.snapshot(1650).prompt, None);
+    timer.observe(1680, Some(0), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::BreakChoice));
+    assert_eq!(timer.snapshot(1680).inactive_minutes, Some(5));
+    timer.control(Control::Reset, None, 1681).unwrap();
+    timer
+        .control(Control::EditRemaining, Some(10), 1681)
+        .unwrap();
+    timer.observe(1691, Some(500), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::TakeBreak));
+}
+
+#[test]
+fn a_wake_without_input_keeps_the_same_gap_running() {
+    let mut timer = engine();
+    timer.observe(1500, Some(120), false);
+    timer.observe(1500, None, true);
+    timer.observe(1600, Some(220), false);
+    timer.observe(1679, Some(299), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::TakeBreak));
+    timer.observe(1680, Some(300), false);
+    assert_eq!(timer.pending_prompt(), Some(Prompt::BreakChoice));
+    timer.observe(1740, Some(0), false);
+    timer.observe(1800, None, true);
+    timer.observe(2500, Some(0), false);
+    assert_eq!(timer.snapshot(2500).inactive_minutes, Some(6));
 }
 
 #[test]

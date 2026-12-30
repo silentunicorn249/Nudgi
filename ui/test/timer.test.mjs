@@ -57,6 +57,34 @@ test("shows the independent extension lengths and three break activity choices",
   assert.equal(longer.choices[2].label, "Add 2 minutes to working session");
 });
 
+test("shows the extension summary using active whole minutes", () => {
+  const status = {
+    prompt: "takeBreak",
+    settings: { breakMinutes: 5, beforeBreakExtensionMinutes: 5 },
+    extensionCount: 2,
+    activeWorkSeconds: 2 * 60 * 60 + 59,
+  };
+  assert.match(describePrompt(status).description, /extended this work session 2 times/);
+  assert.match(describePrompt(status).description, /continuously for 120 minutes/);
+});
+
+test("offers fresh work after inactivity without assuming an absence in clock mode", () => {
+  const settings = { beforeBreakExtensionMinutes: 1 };
+  const status = { prompt: "breakChoice", settings, inactiveMinutes: 7 };
+  const choice = describePrompt(status);
+  assert.equal(choice.description, "You were inactive for 7 minutes.");
+  assert.deepEqual(choice.choices, [
+    { action: "startWork", label: "Start work session" },
+    { action: "takeBreak", label: "Start break" },
+    { action: "snooze", label: "In 1 minute" },
+  ]);
+  const fallback = describePrompt({ ...status, inactiveMinutes: null });
+  assert.equal(fallback.title, "Already took a break?");
+  assert.doesNotMatch(fallback.description, /inactive|away/i);
+  assert.deepEqual(fallback.choices, choice.choices);
+  assert.equal(describePrompt({ ...status, locked: true }), null);
+});
+
 test("distinguishes waiting for a return from a paused timer", () => {
   assert.equal(timerLabel({ phase: "break", paused: true }), "Break paused");
   assert.equal(timerLabel({ phase: "break", awaitingReturn: true }), "Break complete");
@@ -95,7 +123,7 @@ test("hints share extension and work bindings and respect visibility and conflic
 
 test("every visible reminder choice maps to a configurable action", () => {
   const prefs = { ...shortcuts, bindings: names };
-  for (const prompt of ["takeBreak", "away", "resumePaused", "breakActivity", "breakComplete"]) {
+  for (const prompt of ["takeBreak", "breakChoice", "away", "resumePaused", "breakActivity", "breakComplete"]) {
     for (const choice of describePrompt({ prompt, settings: {}, phase: "break" }).choices)
       assert.ok(shortcutHint(choice.action, prefs, []), choice.action);
   }

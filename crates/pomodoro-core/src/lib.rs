@@ -68,9 +68,16 @@ pub enum Phase {
 pub enum Prompt {
     Away,
     TakeBreak,
+    BreakChoice,
     BreakActivity,
     BreakComplete,
     ResumePaused,
+}
+
+impl Prompt {
+    pub fn chimes_while_working(self) -> bool {
+        matches!(self, Self::TakeBreak | Self::BreakChoice | Self::BreakActivity)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -112,7 +119,11 @@ pub struct Snapshot {
     pub awaiting_return: bool,
     pub timer_id: u64,
     pub idle_available: bool,
+    pub inactive_minutes: Option<u64>,
     pub locked: bool,
+    pub extension_count: u32,
+    pub active_work_seconds: u64,
+    pub actively_working: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -124,6 +135,10 @@ enum Session {
 }
 
 impl Session {
+    fn is_work(self) -> bool {
+        matches!(self, Self::Work | Self::BeforeBreakExtension | Self::DuringBreakExtension)
+    }
+
     fn phase(self) -> Phase {
         match self {
             Self::Work => Phase::Working,
@@ -165,6 +180,9 @@ pub struct Engine {
     timer_id: u64,
     prompt: Option<Prompt>,
     prompt_id: u64,
+    offer_started_at: Option<u64>,
+    offer_idle_since: Option<u64>,
+    inactive_minutes: Option<u64>,
     break_return: Option<BreakReturn>,
     completed_breaks: u64,
     locked: bool,
@@ -174,6 +192,8 @@ pub struct Engine {
     idle_eligible_since: u64,
     idle: Option<IdleObservation>,
     returned_at: Option<u64>,
+    extension_count: u32,
+    active_work_seconds: u64,
 }
 
 impl Engine {
@@ -189,6 +209,9 @@ impl Engine {
             timer_id: 0,
             prompt: None,
             prompt_id: 0,
+            offer_started_at: None,
+            offer_idle_since: None,
+            inactive_minutes: None,
             break_return: None,
             completed_breaks: 0,
             locked: false,
@@ -198,11 +221,17 @@ impl Engine {
             idle_eligible_since: now,
             idle: None,
             returned_at: None,
+            extension_count: 0,
+            active_work_seconds: 0,
         }
     }
 
     pub fn observe(&mut self, now: u64, idle_seconds: Option<u64>, locked: bool) {
+        let unlocking = self.locked && !locked;
         if self.locked != locked {
+            if locked && self.prompt != Some(Prompt::BreakChoice) {
+                self.offer_idle_since.get_or_insert(now);
+            }
             self.forget_idle(now);
             self.timer_id += 1;
         }
@@ -210,6 +239,10 @@ impl Engine {
         if !locked {
             self.idle_available = idle_seconds.is_some();
             self.input_at = idle_seconds.and_then(|seconds| now.checked_sub(seconds));
+
+            if self.session != Session::Break && !self.clock.paused() {
+                self.observe_break_gap(now, idle_seconds, unlocking);
+            }
 
             if let Some(seconds) = idle_seconds {
                 if self.session == Session::Work
@@ -225,8 +258,8 @@ impl Engine {
         self.advance(now);
     }
 
-    /// Rebase activity evidence after a gap such as system sleep, preserving clocks and prompts.
-    pub fn forget_idle(&mut self, now: u64) {
+    // Lock and sleep interrupt sustained work, but still count toward an untimed break.
+    fn forget_idle(&mut self, now: u64) {
         self.idle_available = false;
         self.input_at = None;
         self.activity = ContinuousActivity::new(now);
@@ -248,10 +281,13 @@ impl Engine {
             }
             (Some(Prompt::Away), WasWorking) => {
                 self.set_prompt(None);
-                self.returned_at = None;
+                self.reset_work_idle(now);
+                self.offer_idle_since = None;
             }
-            (Some(Prompt::TakeBreak), TakeBreak) => self.begin(Session::Break, now, now, false),
-            (Some(Prompt::TakeBreak), Snooze) => {
+            (Some(Prompt::TakeBreak | Prompt::BreakChoice), TakeBreak) => {
+                self.begin(Session::Break, now, now, false)
+            }
+            (Some(Prompt::TakeBreak | Prompt::BreakChoice), Snooze) => {
                 self.begin(Session::BeforeBreakExtension, now, now, false);
             }
             (Some(Prompt::BreakActivity), ExtendWork) => {
@@ -261,7 +297,7 @@ impl Engine {
             | (Some(Prompt::ResumePaused), StayPaused) => {
                 self.restart_activity(now);
             }
-            (Some(Prompt::BreakActivity), StartWork)
+            (Some(Prompt::BreakActivity | Prompt::BreakChoice), StartWork)
             | (Some(Prompt::BreakComplete), ResumeWork) => {
                 self.begin(Session::Work, now, now, false);
             }
@@ -363,7 +399,18 @@ impl Engine {
             awaiting_return: self.break_return.is_some(),
             timer_id: self.timer_id,
             idle_available: self.idle_available,
+            inactive_minutes: self.inactive_minutes,
             locked: self.locked,
+            extension_count: self.extension_count,
+            active_work_seconds: self.active_work_seconds
+                + self.session.is_work().then(|| self.clock.elapsed(now)).unwrap_or(0),
+            actively_working: !self.locked
+                && self.idle_available
+                && self.input_at.is_some_and(|input| {
+                    now.saturating_sub(input)
+                        <= u64::from(self.settings.activity_pause_seconds.max(1))
+                })
+                && (self.session.is_work() || self.prompt == Some(Prompt::BreakActivity)),
         }
     }
 
@@ -377,6 +424,58 @@ impl Engine {
 
     pub fn completed_breaks(&self) -> u64 {
         self.completed_breaks
+    }
+
+    /// Both versions of the same break reminder share a single announcement.
+    pub fn offer_started_at(&self) -> Option<u64> {
+        self.offer_started_at
+    }
+
+    fn observe_break_gap(&mut self, now: u64, idle_seconds: Option<u64>, unlocking: bool) {
+        let previous = self.offer_idle_since;
+        // A wake without input can leave the same gap running. The normal work
+        // inactivity rule restarts at unlock, but this interval can span it.
+        let floor = previous.map_or(self.idle_eligible_since, |t| {
+            t.min(self.idle_eligible_since)
+        });
+        let input = idle_seconds.map(|s| now.saturating_sub(s).max(floor));
+        let end = if unlocking { Some(now) } else { input };
+        if self.prompt == Some(Prompt::BreakChoice) {
+            // Freeze the displayed duration on return, even if the user keeps typing.
+            if let (Some(start), Some(minutes)) = (previous, self.inactive_minutes) {
+                let returned = input.is_none_or(|t| t > start.saturating_add(1));
+                let until = if returned { end.unwrap_or(now) } else { now };
+                self.inactive_minutes = Some(minutes.max(until.saturating_sub(start) / 60));
+                if returned {
+                    self.offer_idle_since = None;
+                }
+            }
+            return;
+        }
+        self.offer_idle_since = input;
+        let deadline = self.clock.deadline().expect("running work timer");
+        if now < deadline || self.prompt == Some(Prompt::Away) {
+            return;
+        }
+        // Capture a completed gap before the first input clears the OS idle counter.
+        // The OS can report the unlock keystroke just before the unlock event.
+        let threshold = Session::Break.configured_seconds(self.settings);
+        let completed = previous
+            .zip(end)
+            .filter(|(start, end)| *end >= deadline && end.saturating_sub(*start) >= threshold);
+        let current = input.filter(|&t| now.saturating_sub(t) >= threshold);
+        let fallback = input.is_none()
+            && self
+                .offer_started_at
+                .is_some_and(|t| now.saturating_sub(t) >= threshold);
+        if current.is_some() || completed.is_some() || fallback {
+            self.inactive_minutes = current
+                .map(|t| (now - t) / 60)
+                .or_else(|| completed.map(|(start, end)| (end - start) / 60));
+            self.offer_idle_since = current;
+            self.offer_started_at.get_or_insert(now);
+            self.set_prompt(Some(Prompt::BreakChoice));
+        }
     }
 
     fn observe_idle(&mut self, now: u64, seconds: u64) {
@@ -422,6 +521,18 @@ impl Engine {
     }
 
     fn begin(&mut self, session: Session, start: u64, now: u64, paused: bool) {
+        if self.session.is_work() {
+            self.active_work_seconds += self.clock.elapsed(now);
+        }
+        if session == Session::Break || (session == Session::Work && self.session == Session::Break) {
+            self.extension_count = 0;
+            self.active_work_seconds = 0;
+        }
+        if matches!(session, Session::BeforeBreakExtension | Session::DuringBreakExtension)
+            && self.session.is_work()
+        {
+            self.extension_count += 1;
+        }
         self.session = session;
         self.clock = Countdown::new(session.configured_seconds(self.settings), start, paused);
         self.expired = false;
@@ -429,6 +540,7 @@ impl Engine {
         self.break_return = None;
         self.restart_activity(now);
         self.reset_work_idle(now);
+        self.offer_idle_since = None;
         self.returned_at = None;
     }
 
@@ -437,12 +549,14 @@ impl Engine {
         self.timer_id += 1;
         self.restart_activity(now);
         self.reset_work_idle(now);
+        self.offer_idle_since = None;
     }
 
     fn reopen_work_clock(&mut self) {
         self.expired = false;
-        if self.prompt == Some(Prompt::TakeBreak) {
+        if matches!(self.prompt, Some(Prompt::TakeBreak | Prompt::BreakChoice)) {
             self.set_prompt(None);
+            self.offer_idle_since = None;
         }
     }
 
@@ -458,6 +572,10 @@ impl Engine {
 
     fn set_prompt(&mut self, prompt: Option<Prompt>) {
         if self.prompt != prompt {
+            if prompt.is_none() {
+                self.offer_started_at = None;
+                self.inactive_minutes = None;
+            }
             if prompt.is_some() {
                 self.prompt_id += 1;
             }
@@ -509,6 +627,7 @@ impl Engine {
                 {
                     self.ask_away(None);
                 } else {
+                    self.offer_started_at = Some(now);
                     self.set_prompt(Some(Prompt::TakeBreak));
                 }
             }
