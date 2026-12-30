@@ -3,6 +3,11 @@
 </p>
 
 <h1 align="center">Nudgi</h1>
+<p align="center">
+  <a href="https://github.com/silentunicorn249/Nudgi/releases/download/v0.1.0/Nudgi_0.1.0_x64-setup.exe"><img src="https://img.shields.io/badge/Download-Windows%20installer-2f6f4e?style=for-the-badge" alt="Download Nudgi for Windows"></a>
+  <a href="https://github.com/silentunicorn249/Nudgi/releases/download/v0.1.0/Nudgi_0.1.0_x64-setup.exe.sha256"><img src="https://img.shields.io/badge/SHA--256-checksum-6b7280?style=for-the-badge" alt="Download the Windows installer checksum"></a>
+</p>
+
 
 <p align="center">
   <strong>A Pomodoro timer that asks before counting quiet time as a break.</strong><br>
